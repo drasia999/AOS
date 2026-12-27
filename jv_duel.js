@@ -392,7 +392,7 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  const IB=window.JVITEM?JVITEM.stB('hero'):[0,0,0,0,0];const p=sw?mk({id:sw,ko:JVCOMP.C[sw].ko,st:JVSTAT.st(sw),tr:(JVCOMP.C[sw].dtr||[]),sheet:(window.JVRC&&JVRC.dsheet?JVRC.dsheet(sw):'gen_joseon'),pt:(window.JVRC&&JVRC.ptOf?JVRC.ptOf(sw):sw),who:sw,signature:window.JVSIG?.duelFor(sw,s,opt?.nav?opt.duelFi:null)},true):mk({id:hid,ko:(JV.HEROES.find(h=>h.id===hid)||{}).ko||hid,st:src.st.map((v,i)=>v+IB[i]),tr:s.traits,sheet:(window.JVRC?JVRC.dsheet(hid):({gileanes:'gen_euro',niccolo:'gen_euro'}[hid]||hid)),pt:hid,signature:window.JVSIG?.duelFor('hero',s,opt?.nav?opt.duelFi:null)},true);
  const rc=window.JVRC,portArt=JV.PORTS[s.inPort],registered=fo.who&&(window.JVCOMP?.C?.[fo.who]||JV.HEROES.some(h=>h.id===fo.who));
  const localSheet=rc?.personSex?.(fo.who,fo.faceData)==='f'?rc?.womanSheetForNation?.(portArt?.nat,portArt?.region):rc?.duelSheetForNation?.(portArt?.nat,portArt?.region);
- const foeSheet=(registered?rc?.dsheet?.(fo.who):null)||fo.sheet||localSheet||'gen_pirate';
+ const foeSheet=fo.pirateArt||(registered?rc?.dsheet?.(fo.who):null)||fo.sheet||localSheet||'gen_pirate';
  const e=mk({id:fo.id,ko:fo.ko,st:fo.st,tr:fo.tr,sheet:foeSheet,hue:fo.hue,pt:fo.pt,who:fo.who,faceData:fo.faceData},false);
  if(D?.native3d)window.JVCHAR3D?.end(D.native3d);
  const marker=storyMarker(s),practice=FOES.some(f=>f.id===foeId)&&!marker&&!opt?.foe&&!opt?.nav&&!opt?.tut&&typeof opt?.onBack!=='function';

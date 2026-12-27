@@ -854,6 +854,7 @@ function boardLoss(raw,limit){
 }
 function unitSet(side,sh){let k;
  if(side==='p')k=sh?.temp?'joseon':HERO_UNIT[S().hero]||'joseon';
+ else if(sh.pirateArt||/^ba_/.test(sh.duelSheet||''))return UNIT.ba;
  else{k=HERO_UNIT[sh.unit]||sh.unit;if(sh.duelWho&&window.JVRC?.nationOf){const nat=JVRC.nationOf(sh.duelWho);if(nat)k=JVRC.nationCulture(nat);}if(sh.duelSheet){const m=sh.duelSheet.match(/^gen_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic)/);if(m)k=m[1];}if(!k&&sh.pt){const m=sh.pt.match(/^n_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic|swahili|ryukyu)/);if(m)k=({swahili:'africa',ryukyu:'south'}[m[1]]||m[1]);}}
  return UNIT[k]||UNIT.ba;
 }
@@ -962,7 +963,7 @@ function hotOn(sh){const s=S();if(!sh||sh.side!=='p')return null;const f=(s.flee
 function iga(n){const c=(n||'').charCodeAt((n||'').length-1);return n+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?'이':'가');}
 // v0.35.18 J 12-20: 1:1 자동 — 이 해전에서 켰을 때만. 1대1을 걸지·받을지는 우리 선장 무력과 적 지휘관 무력을 견줘 정하고, 1대1은 자동 일기토로. 해전이 끝나면 꺼짐
 function melDecide(e){const p=B.board&&B.board.p;const o=p?offOf(p):null,w=p&&S().fleet?.[p.fi]?.posts?.bos;const my=Math.max(o?.cap?.mu||50,window.JVSIG?.duelFor(w,S(),p?.fi)?o?.bos?.mu||0:0),fo=(e.cap&&e.cap.mu)||57;return my>=fo?'duel':'go';}
-function duel(e,sub){const encounter=B;return new Promise(res=>{if(B?.board)B.board.duelled=true;const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
+function duel(e,sub){const encounter=B;return new Promise(res=>{if(B?.board)B.board.duelled=true;const foe={id:'nav_'+(e.pirateArt||/^ba_/.test(e.duelSheet||'')?'ba':e.unit||'ba'),pirateArt:e.pirateArt,ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
  scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,duelFi:B?.board?.p?.fi,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),...(B?.auto&&B.melAuto?{autoReturn:1}:{}),onBack:w=>{if(B===encounter&&!B.over){scr.classList.add('on');try{J().playBgm(B.bgm||lastBattleBgm||'battle1');}catch(e){}}res(!!w);}});}catch(err){if(B===encounter&&!B.over)scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
 // 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 돌격 → 근접전·후열 사격 → 피해를 입은 병사가 쓰러짐. 최대 3합, 백병 특화 성공 시 최대 4합. 연출 없는 함대 백병 기술은 1합으로 처리.

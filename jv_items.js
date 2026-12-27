@@ -235,14 +235,14 @@ function shipFx(fi){const r=rawFx(fi),o={},raw={};for(const k in FXN){const v=r[
 function sumFx(k){let v=0;for(const x of st().bag){const t=IT[x.id];if(!t.fx[k])continue;if(t.slot==='carry'){if(!x.on&&carried().includes(x))v+=t.fx[k];}else if(x.on&&(!x.on.k||fleetKeys().some(f=>f.k===x.on.k)))v+=t.fx[k];}return v;}
 // FS()에 붙이는 함대 수치
 let fsCache={v:-1,day:-1,k:''};
-function fsMods(){const s=S();if(!s)return null;const fl=fleetKeys();const key=ver+'|'+fl.map(f=>f.k).join(',')+'|'+s.sea+'|'+JSON.stringify(s.fpost||{})+fl.map(f=>JSON.stringify(f.posts||{})).join('');
- if(fsCache.k===key)return fsCache.m;
+function fsMods(fresh=false){const s=S();if(!s)return null;const fl=fleetKeys();const key=ver+'|'+fl.map(f=>f.k).join(',')+'|'+s.sea+'|'+JSON.stringify(s.fpost||{})+fl.map(f=>JSON.stringify(f.posts||{})).join('');
+ if(!fresh&&fsCache.k===key)return fsCache.m;
  const SH=J().SHIP;let cw=0,cc=0,cr=0,crw=0,crewLimit=0,sp=9,su=0;
  fl.forEach((f,i)=>{const sh=SH[f.id];if(!sh)return;const {fx}=shipFx(i);const capv=10+sh.cargo*12,crv=(sh.crew*8+4)*4;cw+=capv;cc+=capv*fx.cap;cr+=crv;crw+=crv*fx.crew;crewLimit+=Math.round(crv*(1+fx.crew));su+=crv*fx.sup;sp=Math.min(sp,fx.spd);});
  let spd=sp===9?0:sp;const rg=s.sea;if(carried().some(x=>x.id==='zhchart')&&rg>=4&&rg<=12)spd+=.03;if(hasUq('ocean')&&rg>=13)spd+=.05;
  let sup=cr?su/cr:0;if(hasUq('cape')&&(rg===13||rg===16))sup-=.30;
  const m={capB:cw?cc/cw:0,crewB:cr?crw/cr:0,crewLimit,spdB:spd,supB:-sup,windB:Math.min(.6,sumFx('wind')+(hasUq('kamal')?.3:0)),oarB:sumFx('oar')};
- fsCache={k:key,m};return m;}
+ if(!fresh)fsCache={k:key,m};return m;}
 function applyFS(o){const m=fsMods();if(!m)return o;if(!(m.capB||m.crewB||m.spdB||m.supB||m.windB||m.oarB))return o;return Object.assign({},o,m);}
 // ---------- 여러 효과 ----------
 function stormRed(){return Math.min(.7,sumFx('storm')+(hasUq('mazu')?.5:0));}
@@ -600,10 +600,29 @@ function autoShips(){if(lockWhy())return [];norm();const fl=fleetKeys(),out=[];c
 // 배 정보: 아이콘 칸과 별도 작은 장비 선택 창. 장비를 옮기는 기존 창은 그대로 유지.
 let SG=null, sgHold=null, sgSuppressed=0;
 function fxDiff(fi,ch){const b=shipFx(fi).fx,a=sim(ch,()=>shipFx(fi).fx);const r=[];for(const k in FXN){if(Math.abs(a[k]-b[k])<1e-9)continue;const f=v=>k==='rng'?'+'+v+'칸':pct(v||0).replace('−0%','0%');r.push(`${FXN[k]} ${b[k]?f(b[k]):'0'} → <b>${a[k]?f(a[k]):'0'}</b>`);}return r.join(' · ');}
+function sgStats(fi){
+ const fl=fleetKeys(),sh=J().SHIP[fl[fi].id],{fx,raw}=shipFx(fi),m=fsMods(true);
+ const cargo=fl.reduce((v,f)=>v+10+J().SHIP[f.id].cargo*12,0);
+ return {fx,raw,vals:{hull:J().shipMaxHP(sh,fx.hull),crew:Math.round((sh.crew*8+4)*4*(1+fx.crew)),cargo:Math.round(cargo*(1+m.capB)),fleetCrew:m.crewLimit,speed:m.spdB,supply:-m.supB,wind:m.windB,oar:m.oarB,storm:stormRed(),fat:fatRed(),nest:onShip(0,'crowsnest')?1:0}};
+}
+function sgEffect(x){return x?(fxText(x)||'특수 효과')+'<br><span>'+IT[x.id].desc+'</span>':'장착된 장비 없음';}
+function sgResult(fi,old,x,k,slot){
+ const b=sgStats(fi),a=sim([...(old?[[old,null]]:[]),[x,{k,s:slot}]],()=>sgStats(fi)),rows=[];
+ const percentage=v=>v===0?'0%':pct(v),number=v=>String(v);
+ function row(label,v,w,fmt){const diff=w-v,delta=Math.abs(diff)>1e-9?(diff>0?'+':'')+fmt(diff).replace(/^\+/,''):'변화 없음';rows.push('<tr><th>'+label+'</th><td>'+fmt(v)+'</td><td>'+fmt(w)+'<small>'+delta+'</small></td></tr>');}
+ for(const key in FXN)if(b.raw[key]||a.raw[key]||IT[x.id].fx[key]||old&&IT[old.id].fx[key])row(FXN[key]+' 보정',b.fx[key],a.fx[key],key==='rng'?v=>v+'칸':percentage);
+ const nums={hull:'이 배 최대 내구',crew:'이 배 선원 정원',cargo:'함대 짐칸',fleetCrew:'함대 선원 정원'};
+ for(const [key,label] of Object.entries(nums))row(label,b.vals[key],a.vals[key],number);
+ const mods={speed:['함대 속도 보정','spd'],supply:['함대 보급 소모 보정','sup'],wind:['맞바람 손해 감소','wind'],oar:['약한 바람 속도 보정','oar'],storm:['폭풍 피해 감소','storm'],fat:['피로 증가 감소','fat']};
+ for(const [key,[label,fx]] of Object.entries(mods))if(b.vals[key]!==a.vals[key]||IT[x.id].fx[fx]||old&&IT[old.id].fx[fx])row(label,b.vals[key],a.vals[key],percentage);
+ if(x.id==='crowsnest'||old?.id==='crowsnest')rows.push('<tr><th>기함 망루</th><td>'+(b.vals.nest?'있음':'없음')+'</td><td>'+(a.vals.nest?'있음':'없음')+'</td></tr>');
+ return '<table class="sgcompare"><thead><tr><th>실제 적용 수치</th><th>현재</th><th>장착 후 · 차이</th></tr></thead><tbody>'+rows.join('')+'</tbody></table><small>승선 인물과 효과 상한을 반영했어요. 실제 항해 속도와 보급 소모는 바람·항로에 따라 달라져요.</small>';
+}
 function sgCss(){if(document.getElementById('jvSgCss'))return;const s=document.createElement('style');s.id='jvSgCss';s.textContent=`
 .jv-inv.sgear{margin:6px 0;padding:8px;min-width:0}.sgear .sggrid,#jvSg .sggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}.sgear .sgtile,#jvSg .sgtile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;min-width:0;gap:2px;color:var(--text);background:#fcf2dd;border:1px solid #b8a380;border-radius:6px;padding:4px 2px;font:inherit;cursor:pointer;touch-action:manipulation}.sgtile small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:#514432}.sgtile:focus-visible,.sgtile:hover{outline:2px solid #987238;outline-offset:-2px}.sgtile.empty{border-style:dashed;background:#e7d8bd}.sgtile.empty .iic{opacity:.65}.sgtile:disabled{opacity:.55;cursor:default}.sgear .sgsum{margin-top:5px;display:block;font-size:11px;color:#675439}
 #jvSg{position:fixed;inset:0;z-index:9200;background:#17130c55;display:flex;align-items:center;justify-content:center;overscroll-behavior:contain}#jvSg .sgbox{width:min(460px,92vw);max-height:88dvh;overflow:auto;padding:10px 12px;background:#f1e5cd url(${A0}ui/jv_ui_panel.webp) center/100% 100%;border:2px solid #866940;border-radius:10px;box-shadow:0 8px 30px #0008;box-sizing:border-box}#jvSg .sghead{display:flex;gap:6px;align-items:center;margin-bottom:8px}#jvSg .sghead b{flex:1}#jvSg .sgico{border:1px solid #9e835b;border-radius:5px;color:#3b2914;background:#f8edda;min-width:36px;min-height:36px;font-size:19px;cursor:pointer}
 #jvSgTip{position:fixed;z-index:9400;width:min(300px,90vw);box-sizing:border-box;max-height:85dvh;overflow:auto;color:#fff1d7;background:#23362f;border:1px solid #bd9e65;border-radius:7px;padding:9px 12px;font:13px/1.45 sans-serif;box-shadow:0 5px 20px #0007;pointer-events:none}#jvSgTip b{color:#f6d48a}#jvSgTip .sgtipclose{display:none}#jvSgTip.held{pointer-events:auto;touch-action:pan-y}#jvSgTip.held .sgtipclose{display:block;margin:4px 0 0 auto;border:1px solid #bc9d64;padding:5px 12px;border-radius:4px;background:#efe3c9;color:#392a1a}
+#jvSg .sglist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px}#jvSg .sgcandidate{text-align:left;display:flex;gap:8px;align-items:flex-start;background:#fff7e6;border:1px solid #b8a380;padding:7px;border-radius:5px;min-width:0;color:#302619;cursor:pointer}#jvSg .sgcandidate .iic{flex:none}#jvSg .sgcandidate span:last-child{min-width:0;overflow-wrap:anywhere}#jvSg .sgcandidate small{display:block;line-height:1.35}#jvSg .sgcandidate[aria-pressed="true"]{border:2px solid #176152}#jvSg .sgselection{margin:8px 0;padding:8px;background:#fff7e4;border:1px solid #aa8961;border-radius:6px}#jvSg .sgselection p{margin:4px 0}#jvSg .sgcompare{width:100%;font-size:12px;border-collapse:collapse;margin:5px 0}#jvSg .sgcompare th,#jvSg .sgcompare td{text-align:left;border-bottom:1px solid #dbc9ab;padding:3px;overflow-wrap:anywhere}#jvSg .sgcompare td small{display:block;font-size:10px}#jvSg .sgpickactions{display:flex;justify-content:flex-end;gap:6px;margin:6px 0}#jvSg .sgsort{margin:6px 0;max-width:100%}
 @media(max-width:650px){.sgear .sggrid,#jvSg .sggrid{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}.sgear .sgtile,#jvSg .sgtile{min-height:54px}}
 `;document.head.appendChild(s);}
 function shipGearHTML(fi){invCss();sgCss();const fl=fleetKeys(),f=fl[fi];if(!f)return '';const sh=J().SHIP[f.id];const on=shipSlots(f);const n=on.length;const lk=lockWhy();
@@ -614,10 +633,11 @@ function shipGearHTML(fi){invCss();sgCss();const fl=fleetKeys(),f=fl[fi];if(!f)r
  return h+`</div>${lk?`<p class="lock">🔒 ${lk}</p>`:''}<small class="sgsum">이 배 합계: ${parts.length?parts.join(' · '):'없음'}</small><small class="gear-lock-hint">🔒 잠긴 칸은 자동장착에서 제외돼요. 직접 바꾸려면 먼저 열어 주세요.</small></div>`;}
 function sgRedraw(fi){for(const c of document.querySelectorAll(`.jv-inv.sgear[data-sgfi="${fi}"]`))c.outerHTML=shipGearHTML(fi);}
 function sgClose(){const d=document.getElementById('jvSg');if(d)d.remove();SG=null;sgTipHide();}
-function sgOpen(fi,i){const f=fleetKeys()[fi];if(!f||lockWhy())return;const x=shipSlots(f)[i],locked=slotLocked('ships',f.k,i);SG={fi,k:f.k,ou:x?.u||0,slot:i};
- const L=st().bag.filter(y=>!y.on&&IT[y.id].slot==='ship'&&!canShip(IT[y.id],fi)).sort((a,b)=>IT[b.id].price-IT[a.id].price||a.u-b.u);
+function sgOpen(fi,i,selected=null,order="price"){const f=fleetKeys()[fi];if(!f||lockWhy())return;const x=shipSlots(f)[i],locked=slotLocked('ships',f.k,i);SG={fi,k:f.k,ou:x?.u||0,slot:i,sel:selected,order};
+ const L=st().bag.filter(y=>!y.on&&IT[y.id].slot==='ship'&&!canShip(IT[y.id],fi)).sort((a,b)=>(order==='name'?nm(a).localeCompare(nm(b),'ko'):IT[b.id].price-IT[a.id].price)||a.u-b.u);
+ const chosen=L.find(v=>v.u===selected);
  let d=document.getElementById('jvSg');if(!d){d=document.createElement('div');d.id='jvSg';d.className='jv-inv';document.body.appendChild(d);}
- d.innerHTML=`<div class="sgbox" role="dialog" aria-label="배 장비 선택"><div class="sghead"><b>${i+1}번 칸 · ${x?nm(x):'빈 칸'}</b>${lockBtn('ships',f.k,i)}${x?`<button type="button" class="sgico" data-sgoff="1" aria-label="장비 해제" title="장비 해제" ${locked?'disabled':''}>↧</button>`:''}<button type="button" class="sgico" data-sgclose="1" aria-label="닫기">×</button></div><small class="kicker">${locked?'🔒 잠긴 칸이에요. 자물쇠를 열면 장비를 바꿀 수 있어요.':'미장착 장비 · 선택하면 즉시 장착'}</small><div class="sggrid">${L.map(y=>`<button type="button" class="sgtile"${window.JVLISTSORT?.attrs({name:nm(y),grade:y.q,price:IT[y.id].price})||''} data-sgeq="${y.u}" data-sginfo="${y.u}" aria-label="${nm(y)}" ${locked?'disabled':''}>${icon(y,1)}<small>${nm(y)}</small></button>`).join('')||'<p class="kicker">장착 가능한 미장착 장비가 없어요.</p>'}</div></div>`;
+ d.innerHTML=`<div class="sgbox" role="dialog" aria-label="배 장비 선택"><div class="sghead"><b>${i+1}번 칸 · ${x?nm(x):'빈 칸'}</b>${lockBtn('ships',f.k,i)}${x?`<button type="button" class="sgico" data-sgoff="1" aria-label="장비 해제" title="장비 해제" ${locked?'disabled':''}>↧</button>`:''}<button type="button" class="sgico" data-sgclose="1" aria-label="닫기">×</button></div><small class="kicker">${locked?'🔒 잠긴 칸이에요. 자물쇠를 열면 장비를 바꿀 수 있어요.':'장비를 선택해 능력치를 비교한 뒤 장착하세요.'}</small><div class="sgselection"><b>현재 장비 · ${x?nm(x):'빈 칸'}</b><p>${sgEffect(x)}</p>${chosen?`<b>선택한 장비 · ${nm(chosen)}</b><p>${sgEffect(chosen)}</p>${sgResult(fi,x,chosen,f.k,i)}<div class="sgpickactions"><button type="button" class="btn main" data-sgeq="${chosen.u}" ${locked?'disabled':''}>${x?'교체':'장착'}</button></div>`:''}</div><label>정렬 <select class="sgsort" data-sgsort><option value="price" ${order==='price'?'selected':''}>가격 높은 순</option><option value="name" ${order==='name'?'selected':''}>이름순</option></select></label><div class="sglist">${L.map(y=>`<button type="button" class="sgcandidate" data-sgselect="${y.u}" aria-pressed="${y===chosen}" ${locked?'disabled':''}>${icon(y,1)}<span><b>${nm(y)}</b><small>${sgEffect(y)}</small></span></button>`).join('')||'<p class="kicker">장착 가능한 미장착 장비가 없어요.</p>'}</div></div>`;
 }
 function sgTipHide(){document.getElementById('jvSgTip')?.remove();}
 function sgTip(b,held){sgTipHide();const x=st().bag.find(v=>v.u===+b.dataset.sginfo),d=document.createElement('div');d.id='jvSgTip';d.className=held?'held':'';
@@ -633,13 +653,15 @@ document.addEventListener('pointermove',e=>{if(sgHold&&Math.hypot(e.clientX-sgHo
 document.addEventListener('pointerup',sgCancelHold);document.addEventListener('pointercancel',sgCancelHold);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-sginfo]'))e.preventDefault();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SG){e.stopPropagation();sgClose();}},true);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sgpick],[data-sgeq],[data-sgoff],[data-sgclose],[data-sgtipclose]');if(e.target.id==='jvSg'){e.stopPropagation();return sgClose();}if(!b||!S())return;e.stopPropagation();e.preventDefault();if(b.disabled)return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sgpick],[data-sgselect],[data-sgeq],[data-sgoff],[data-sgclose],[data-sgtipclose]');if(e.target.id==='jvSg'){e.stopPropagation();return sgClose();}if(!b||!S())return;e.stopPropagation();e.preventDefault();if(b.disabled)return;const d=b.dataset;
  if(d.sgtipclose)return sgTipHide();if(Date.now()<sgSuppressed&&b.hasAttribute('data-sginfo'))return;
  if(d.sgclose)return sgClose();if(d.sgpick){sgTipHide();const [fi,i]=d.sgpick.split(':').map(Number);const panel=b.closest('[data-sgfi]');if(!panel||S().fleet?.[fi]?.k!==panel.dataset.sgkey)return sgRedraw(fi);return sgOpen(fi,i);}
- if(!SG)return;const {fi,k,ou,slot}=SG,f=S().fleet?.[fi],old=st().bag.find(v=>v.u===ou);if(!f||f.k!==k||lockWhy()||slotLocked('ships',k,slot)||(ou&&old?.on?.k!==k)){sgClose();return sgRedraw(fi);}
+ if(!SG)return;const {fi,k,ou,slot}=SG,f=S().fleet?.[fi],old=st().bag.find(v=>v.u===ou);if(!f||f.k!==k||lockWhy()||slotLocked('ships',k,slot)||((shipSlots(f)[slot]?.u||0)!==ou)||(ou&&old?.on?.k!==k)){sgClose();return sgRedraw(fi);}
+ if(d.sgselect){sgOpen(fi,slot,+d.sgselect,SG.order);document.querySelector('#jvSg .sgselection')?.scrollIntoView({block:'start'});return;}
  if(d.sgoff){if(old&&unequip(ou))J().toast(nm(old)+' 해제 · 창고로',1800);}
- else if(d.sgeq){const x=st().bag.find(v=>v.u===+d.sgeq);if(!x||x.on||IT[x.id]?.slot!=='ship'||canShip(IT[x.id],fi))return sgClose();if(!equip(x.u,fi,ou,slot))return sgClose();J().toast(nm(x)+(old?' 교체 · 이전 장비는 창고로':' 장착'),1800);}
+ else if(d.sgeq){if(SG.sel!==+d.sgeq)return;const x=st().bag.find(v=>v.u===+d.sgeq);if(!x||x.on||IT[x.id]?.slot!=='ship'||canShip(IT[x.id],fi))return sgClose();if(!equip(x.u,fi,ou,slot))return sgClose();J().toast(nm(x)+(old?' 교체 · 이전 장비는 창고로':' 장착'),1800);}
  sgClose();try{J().FS();}catch(z){}sgRedraw(fi);},true);
+document.addEventListener('change',e=>{if(SG&&e.target.matches('[data-sgsort]'))sgOpen(SG.fi,SG.slot,SG.sel,e.target.value);});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-gearlock]');if(!b||!S())return;e.preventDefault();e.stopPropagation();if(b.disabled)return;
  const [kind,id,sl]=b.dataset.gearlock.split(':'),on=!slotLocked(kind,id,sl);
