@@ -1005,7 +1005,7 @@ function melDecide(e){const p=B.board&&B.board.p;const o=p?offOf(p):null,w=p&&S(
 function duel(e,sub){const encounter=B;return new Promise(res=>{if(B?.board)B.board.duelled=true;const foe={id:'nav_'+(e.pirateArt||/^ba_/.test(e.duelSheet||'')?'ba':e.unit||'ba'),pirateArt:e.pirateArt,ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
  scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,duelFi:B?.board?.p?.fi,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),...(B?.auto&&B.melAuto?{autoReturn:1}:{}),onBack:w=>{if(B===encounter&&!B.over){scr.classList.add('on');try{J().playBgm(B.bgm||lastBattleBgm||'battle1');}catch(e){}}res(!!w);}});}catch(err){if(B===encounter&&!B.over)scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
-// 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 돌격 → 근접전·후열 사격 → 피해를 입은 병사가 쓰러짐. 최대 3합, 백병 특화 성공 시 최대 4합. 연출 없는 함대 백병 기술은 1합으로 처리.
+// 선원 2명 = 연출용 병사 1명(홀수는 올림). 실제 피해·사기는 원래 선원 수로 계산한다. 한 합: 돌격 → 근접전·후열 사격 → 피해를 입은 병사가 쓰러짐. 최대 3합, 백병 특화 성공 시 최대 4합. 연출 없는 함대 백병 기술은 1합으로 처리.
 // 힘 = 선원 × 백병 숙련 × 지휘(선장 무력·통솔, 갑판장 무력) × 사기 ★. 사기 10 이하이고 해당 백병전에서 선원 45% 이상 손실이면 항복·도주.
 function offOf(sh){const s=S(),side=sh.side;if(side==='e'){const c=sh.cap||{};if(sh.noCap)return {cap:{ko:'선장 없음',mu:20,tong:20},bos:{ko:'적 갑판장',mu:48,tong:40,che:50}};return {cap:{ko:sh.capt||'적 선장',mu:c.mu||57,tong:c.tong||57},bos:{ko:'적 갑판장',mu:48,tong:40,che:50}};}
  const fi=sh.fi||0,f=(s.fleet||[])[fi]||{},po=f.posts||{};const H=J().HEROES.find(h=>h.id===s.hero)||{};const hst=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
@@ -1053,23 +1053,37 @@ function boardAllies(sh){
  for(const id of new Set(Object.values(assigned)))add(id,'전투 동료');
  return out.sort((a,b)=>b.mu-a.mu).slice(0,2).map((a,i)=>({...a,side:'p',ally:true,ix:i,im:img(A0+BOARD_ART+a.sheet+'.webp?v='+(a.sheet==='yisunsin'?425:a.sheet==='choeyeong'?6:5))}));
 }
-const UMAX=40;
-function makeUnits(){const bd=B.board;const per=Math.max(5,Math.ceil(Math.max(bd.p.crew,bd.e.crew)/UMAX));bd.per=per;
- const mk=(side,sh)=>{const set=unitSet(side,sh);const n=Math.max(1,Math.ceil(sh.crew/per));const arr=[];for(let i=0;i<n;i++)arr.push({sheet:set[i%set.length],side,i,dead:0,ph:Math.random()*6,jx:Math.random(),jy:Math.random()});return arr;};
+const BOARD_CREW_PER_ACTOR=2;
+function boardUnitCount(crew){return Math.ceil(Math.max(0,crew)/BOARD_CREW_PER_ACTOR);}
+function makeUnits(){const bd=B.board;bd.per=BOARD_CREW_PER_ACTOR;
+ // Preserve the historical gameplay RNG consumption from the former capped visual roster.
+ const legacyPer=Math.max(5,Math.ceil(Math.max(bd.p.crew,bd.e.crew)/40));
+ bd.legacyVisual={per:legacyPer,live:{}};
+ let vr=(((bd.p.crew*73856093)^(bd.e.crew*19349663)^((bd.p.fi||0)*83492791))>>>0)||1;
+ const random=()=>{vr=(Math.imul(vr,1664525)+1013904223)>>>0;return vr/4294967296;};
+ const maxCrew=Math.max(boardUnitCount(bd.p.crew),boardUnitCount(bd.e.crew));bd.dense=maxCrew>40;bd.actorCountMax=maxCrew;
+ const mk=(side,sh)=>{const set=unitSet(side,sh),n=boardUnitCount(sh.crew),oldN=Math.max(1,Math.ceil(sh.crew/legacyPer));
+  bd.legacyVisual.live[side]=Array.from({length:oldN},(_,i)=>i);
+  for(let i=0;i<oldN;i++){Math.random();Math.random();Math.random();}
+  const arr=[];for(let i=0;i<n;i++)arr.push({sheet:set[i%set.length],side,i,dead:0,ph:random()*6,jx:random(),jy:random(),fallOrder:random()});return arr;};
  bd.units=mk('p',bd.p).concat(mk('e',bd.e));
  for(const side of ['p','e']){
   const crew=bd.units.filter(u=>u.side===side),lead=side==='p'?bd.allies:[];
   crew.forEach(u=>u.ranged=/archer|crossbow/.test(u.sheet));
   const front=lead.concat(crew.filter(u=>!u.ranged)),rear=crew.filter(u=>u.ranged);
   for(const [line,pack] of [[front,0],[rear,1]])line.forEach((u,i)=>{
-   u.slot=i;u.rear=pack;u.lanes=Math.min(5,line.length);u.lane=i%u.lanes;u.rank=Math.floor(i/u.lanes);
+   u.slot=i;u.rear=pack;u.lanes=Math.min(line.length,bd.dense?Math.max(5,Math.ceil(Math.sqrt(line.length*1.45))):5);u.lane=i%u.lanes;u.rank=Math.floor(i/u.lanes);
+   u.ranks=Math.ceil(line.length/u.lanes);
   });
  }
 }
 function liveU(side,bd=B.board){return bd.units.filter(u=>u.side===side&&!u.dead);}
 // 이번 합에 쓰러질 유닛 수 = 남은 선원을 유닛 수로 다시 셈
-function unitsFall(bd=B.board){for(const side of ['p','e']){const sh=side==='p'?bd.p:bd.e;const want=sh.crew<=0?0:Math.max(1,Math.ceil(sh.crew/bd.per));const us=liveU(side,bd);
-  const k=Math.max(0,us.length-want);const pick=us.slice().sort(()=>Math.random()-.5).slice(0,k);for(const u of pick)u.dead=bd.round;}}
+function unitsFall(bd=B.board){for(const side of ['p','e']){const sh=side==='p'?bd.p:bd.e;const want=boardUnitCount(sh.crew);const us=liveU(side,bd);
+  // Retain the former bounded sort's random draw sequence; new casualties are only visual.
+  const old=bd.legacyVisual.live[side],oldWant=sh.crew<=0?0:Math.max(1,Math.ceil(sh.crew/bd.legacyVisual.per)),oldK=Math.max(0,old.length-oldWant);
+  const oldPick=new Set(old.slice().sort(()=>Math.random()-.5).slice(0,oldK));bd.legacyVisual.live[side]=old.filter(i=>!oldPick.has(i));
+  const k=Math.max(0,us.length-want);const pick=us.slice().sort((a,b)=>a.fallOrder-b.fallOrder).slice(0,k);for(const u of pick)u.dead=bd.round;}}
 const RT={charge:650,impact:2900,clear:3800};// 한 합 타임라인(ms)
 // 백병전 음향: 실제 병사의 모션 전환에서 짧은 소리를 겹친다.
 // 하나의 버스가 여러 함선의 교전을 함께 섞어 최대 동시 소리 수를 제한한다.
@@ -1196,12 +1210,13 @@ function boardActor(u,G,bd,el,fight,sz){
  const {x0,y0,w,h}=G,sg=u.side==='p'?1:-1,fl=u.side==='p'?0:1;
  const lane=(u.lane+.5)/Math.max(1,u.lanes),jitter=((u.jy??.5)-.5)*.026;
  const wing=lane<.5?-1:1,mode=bd.visual||{kind:'line',side:null},adv=mode.side===u.side;
- const order=Math.min(u.rank,6);
+ const depth=bd.dense?u.rank/Math.max(1,(u.ranks||1)-1):null;
+ const order=bd.dense?depth*6:Math.min(u.rank,6),ringDepth=bd.dense?depth*4:Math.min(u.rank,4);
  const leadGap=u.ally&&u.ix===1?-.041:0;
- const home=u.rear?Math.max(.042,.125-order*.027):u.ally?.265+leadGap:.188-order*.020;
- let dst=u.rear?home:u.ally?.495:u.rank===0?.435:.393-Math.min(u.rank-1,6)*.032;
+ const home=u.rear?(bd.dense?.13-depth*.085:Math.max(.042,.125-order*.027)):u.ally?.265+leadGap:bd.dense?.32-depth*.145:.188-order*.020;
+ let dst=u.rear?home:u.ally?.495:bd.dense?.45-depth*.14:u.rank===0?.435:.393-Math.min(u.rank-1,6)*.032;
  let lineY=.625+lane*.285+jitter;
- const baseY=u.rear?.625+lane*.285+jitter:lineY+(u.rank%2)*.018;
+ const baseY=u.rear?.625+lane*.285+jitter:lineY+(u.rank%2)*(bd.dense?.003:.018);
  const t=Math.max(0,el-RT.charge);
  const push=boardEase(t/(RT.impact-RT.charge-240));
  let bend=0,advance=0,face=sg,withdraw=0;
@@ -1210,8 +1225,8 @@ function boardActor(u,G,bd,el,fight,sz){
    // 추가 대열은 두 날개를 펼쳐 적 전열의 옆·뒤를 향한다.
    const wrap=!u.ally&&(u.rank>0)&&(u.lane===0||u.lane===u.lanes-1||u.rank>=2);
    if(wrap){
-    dst=.47+Math.min(u.rank,4)*.015;advance=.10+Math.min(u.rank,4)*.009;
-    const wideY=wing<0?.61+order*.012:.925-order*.011;
+    dst=.47+ringDepth*.015;advance=.10+ringDepth*.009;
+    const wideY=(wing<0?.61+order*.012:.925-order*.011)+(bd.dense?(lane-.5)*.075:0);
     bend=wideY-lineY;withdraw=1;
    }else if(u.ally){dst=.50;lineY=.724+u.ix*.088;}
    else if(!u.rank){dst=.463;}
@@ -1266,7 +1281,7 @@ function boardArrow(x,y,tx,ty,p){
  cx.fillStyle='#fff0be';cx.beginPath();cx.arc(X,Y,Math.max(.8,devicePixelRatio*.65),0,Math.PI*2);cx.fill();
 }
 function drawBoardPeople(bd,G,el,fight){
- const {x0,y0,w,h}=G,d=devicePixelRatio,sz=Math.min(h*.185,w*.095);
+ const {x0,y0,w,h}=G,d=devicePixelRatio,sz=Math.min(h*.185,w*.095)*(bd.dense?Math.sqrt(40/bd.actorCountMax):1);
  for(const a of bd.allies||[])if(!a.ready&&a.im.ok)a.ready=!!(a.im.naturalWidth>=9&&a.im.naturalWidth%9===0);
  const people=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready)).map(u=>boardActor(u,G,bd,el,fight,sz))
   .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||(a.u.ally?1:0)-(b.u.ally?1:0)||a.y-b.y);
@@ -1331,7 +1346,6 @@ function drawBoard(t,bd=B.board,G=bdGeom(),compact=false){if(!bd.off||!bd.units)
   const barH=Math.max(4*D,Math.min(h*.027,8*D));navBar(X+lx,cy-barH/2,panelW-lx,barH,m/100,'mor',sd);
  };
  side('p',0);side('e',1);cx.restore();
- if(!compact){cx.textAlign='center';cx.fillStyle='#e8d7b0';cx.font=`${Math.round(h*.045)}px sans-serif`;cx.fillText(`작은 병사 1명 = 선원 ${bd.per}명`,x0+w/2,y0+h*.97);}
  const sp=bd.sp||1,el=bd.hold??Math.max(0,(t-bd.t0)/sp),inFight=ph==='fight'||ph==='duel';
  drawBoardPeople(bd,G,el,inFight);
  // 잃은 수
