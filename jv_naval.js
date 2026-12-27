@@ -679,6 +679,8 @@ async function broadTurn(L,tg){const a0=L.map(x=>x.ang!=null?x.ang:x.f*60);const
 async function moveAlong(sh,path){busy=true;for(const [q,r,f] of path){const [x0,y0]=px(sh.q,sh.r),[x1,y1]=px(q,r);const a0=sh.f*60;let a1=f*60;let da=((a1-a0+540)%360)-180;const n=B.fast?1:10;
   for(let i=1;i<=n;i++){const k=i/n;sh.anim=[x0+(x1-x0)*k,y0+(y1-y0)*k];sh.ang=a0+da*k;await sleep(16);}sh.q=q;sh.r=r;sh.f=f;sh.anim=null;sh.ang=null;}busy=false;sfx('sea_sail',.25);}
 async function movePlan(sh,step){if(freeTurn(sh)&&!step.ft)sh.turned=1;await moveAlong(sh,step.path);}
+// Cosmetic hooks must never alter battle timing, resolve hits twice, or interrupt rules.
+function cinemaHook(k,...args){try{return window.JVNAVCINEMA?.[k]?.(...args)}catch(_){return null;}}
 function capt(sh){return sh.side==='p'?(sh.gunSk||400):sh.gun*(sh.noCap?.75:1);}
 async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);const d=opt.force?Math.min(hdist(a,b),rangeOf(a)):hdist(a,b);const arc=opt.force?'side':arcOf(a,b);
  if(!opt.force&&sigAvoid(a,b)){await sleep(320);busy=false;return;}
@@ -691,24 +693,27 @@ async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2
  const shots=pat==='five'?5:pat==='three'?3:pat==='two'?2:1;
  // 발사 시각(초) = 효과음 cannon_bow2·side3·volley5·grape 의 포성 자리 (ElevenLabs 12-18)
  const TT=pat==='five'?[0,.17,.34,.51,.69]:pat==='three'?[0,.15,.31]:pat==='two'?[0,.28]:[0];
+ const cinematicBattle=B,cinema=cinemaHook('begin',{eligible:!B.fast&&!B.auto&&!B.lskRun&&!opt.force&&!opt.extra&&!opt.half&&arc==='side'&&a.guns>0,battle:B,turn:B.turn,phase:B.phase,attacker:a,target:b,heading:a.ang??a.f*60,targetHeading:hexAngle(a,b),targetFacing:b.ang??b.f*60,incoming:hexAngle(b,a),shots,valid:()=>B===cinematicBattle&&!B.over&&!B.auto&&!B.fast});
  sfx(pat==='five'?'cannon_volley5':pat==='three'?'cannon_side3':pat==='two'?'cannon_bow2':'cannon_grape',.9);if(chain)setTimeout(()=>sfx2('wpn_chain','cannon_whistle'),120);if(hot)sfx2('wpn_hot','cannon_burn');
  const px2=-Math.sin(ang),py2=Math.cos(ang);// 뱃전 따라 늘어선 포문
  const nHit=Math.ceil(shots*hits/vol),encounter=B,flight=B.fast?5:380,whistleAt=B.fast?1:grape?90:180;
  setTimeout(()=>{if(B===encounter&&!B.over)sfx('cannon_whistle',.24);},whistleAt);
  addFloat(x1,y1-hs*.55,(pat==='fan'?'💥 산탄!':opt.half?'🎇 전열 두 번째 일제 사격':pat==='five'?'💥×5 일제 사격':pat==='three'?'💥×3 연사':'💥×2 연사')+(chain?' ⛓':hot?' 🔴':''),'#ffe08a');
- for(let i=0;i<shots;i++){const sp=shots>1?(i/(shots-1)-.5):0,mx=x1+Math.cos(ang)*hs*.45+px2*sp*hs*.7,my=y1+Math.sin(ang)*hs*.45+py2*sp*hs*.7;
+ for(let i=0;i<shots;i++){cinemaHook('shot',cinema,i);const sp=shots>1?(i/(shots-1)-.5):0,mx=x1+Math.cos(ang)*hs*.45+px2*sp*hs*.7,my=y1+Math.sin(ang)*hs*.45+py2*sp*hs*.7;
   addFx({i:0,x:mx,y:my,sz:hs*(pat==='fan'?1.3:.9),rot:ang,dur:260,add:true});addFx({i:1,x:mx,y:my,sz:hs*(pat==='fan'?1.4:.9),dur:900,grow:true});
   if(pat==='fan'){for(let k=0;k<9;k++){const sa=ang+(k/8-.5)*.55,L=Math.hypot(x2-x1,y2-y1)*rnd(.85,1.12);addFx({i:9,x:mx,y:my,x2:x1+Math.cos(sa)*L,y2:y1+Math.sin(sa)*L,sz:hs*.28,rot:sa,dur:330+k*12,fade:false,arc:hs*.15});}
   }
   else{const ofx=rnd(-hs*.25,hs*.25)+px2*sp*hs*.5,ofy=rnd(-hs*.25,hs*.25)+py2*sp*hs*.5;addFx({i:2,w:chain?4:undefined,wk:chain?1.8:1,x:mx,y:my,x2:x2+ofx,y2:y2+ofy,sz:hs*.45,rot:ang,dur:380,fade:false,arc:hs*.4});
-   setTimeout(()=>{if(B===encounter&&!B.over)volleyImpact(b,x2,y2,ofx,ofy,i<nHit,i===0||i===nHit);},flight);}
+   setTimeout(()=>{if(B===encounter&&!B.over){volleyImpact(b,x2,y2,ofx,ofy,i<nHit,i===0||i===nHit);cinemaHook('impact',cinema,i,i<nHit,ofx/Math.max(1,hs),ofy/Math.max(1,hs));}},flight);}
   if(i<shots-1)await sleep((TT[i+1]-TT[i])*1000);}
  await sleep(380);
  if(B!==encounter||B.over)return;
  let hd=0,cd=0;for(let i=0;i<hits;i++){hd+=grape?rnd(1,3):rnd(5,10);cd+=grape?rnd(2,4):rnd(0,1.4);}hd=Math.round(hd*shellMul(a)*(trOf(b).armor||1)*(chain?.5:1)*(b.shieldT>=B.turn&&B.phase!==b.side?.65:1)*(opt.mul||1)*atkM(a)*(b.side==='p'&&B.ironT>=B.turn?.4:1));cd=Math.round(cd*shellMul(a)*(trOf(b).crewArm||1)*(opt.mul||1)*atkM(a));
  if(pat==='fan'){for(let k=0;k<7;k++){const ofx=rnd(-hs*.6,hs*.6),ofy=rnd(-hs*.6,hs*.6);addFx({i:k<Math.ceil(7*hits/Math.max(1,vol))?6:4,x:x2+ofx,y:y2+ofy,sz:hs*.5,dur:500,grow:true});}
-  if(hits){hullImpact(b,.76);shakeImpact(b);}else impactFoley('impact_water','cannon_splash',.82);
+  if(hits){hullImpact(b,.76);shakeImpact(b);visualHullBurst(x2,y2,0,true);}else impactFoley('impact_water','cannon_splash',.82);
+  cinemaHook('impact',cinema,0,!!hits,0,0);
  }
+ cinemaHook('settle',cinema);
  if(!opt.force&&!opt.extra&&!B.lskRun){hd=Math.round(hd*formMod(a,'shot')*formMod(b,'armor'));cd=Math.round(cd*formMod(b,'crew'));}
  const ward=!opt.force&&a.side==='e'&&(hd||cd)&&sigOf(b,'armor');if(ward){hd=Math.round(hd*(1-ward.power));cd=Math.round(cd*(1-ward.power));sigUse(b,ward);}
  cd=sigCrewLoss(a,b,cd,opt);
@@ -729,8 +734,10 @@ function hullImpact(b,gain){
  impactFoley(metal?'impact_iron':(++oakHit%2?'impact_oak1':'impact_oak2'),'cannon_hit',gain);
 }
 function shakeImpact(b){const seq=(b.soundShake||0)+1;b.soundShake=seq;b.shake=1;setTimeout(()=>{if(b.soundShake===seq)b.shake=0;},190);}
+// Existing hit callback drives additional painted wooden fragments; deterministic cosmetic offsets preserve combat RNG.
+function visualHullBurst(x,y,seed,lead){if(B?.fast)return;const n=lead?4:2,phase=(seed||0)*.73;addFx({i:0,x,y,sz:hs*(lead?.70:.40),dur:180,add:true});addFx({i:10,x,y,sz:hs*(lead?.86:.48),dur:500,grow:true});for(let j=0;j<n;j++){const a=phase+j*2.39996,L=hs*(.30+.10*(j%3));addFx({i:6,x,y,x2:x+Math.cos(a)*L,y2:y+Math.sin(a)*L,sz:hs*.25,rot:a,dur:410+55*j,arc:hs*.30});}}
 function volleyImpact(b,x,y,ox,oy,hit,lead){
- if(hit){addFx({i:6,x:x+ox,y:y+oy,sz:hs*.9,dur:600,grow:true});hullImpact(b,lead?.87:.36);shakeImpact(b);}
+ if(hit){addFx({i:6,x:x+ox,y:y+oy,sz:hs*.9,dur:600,grow:true});visualHullBurst(x+ox,y+oy,ox+oy,lead);hullImpact(b,lead?.87:.36);shakeImpact(b);}
  else{addFx({i:4,x:x+ox*1.6,y:y+oy*1.6,sz:hs*.8,dur:650,grow:true});impactFoley('impact_water','cannon_splash',lead?.84:.33);}
 }
 async function sink(b){b.gone='sunk';b.sinkT=performance.now();const [x,y]=px(b.q,b.r);addFx({i:10,x,y,sz:hs*1.4,dur:1400,grow:true});addFx({i:4,x,y,sz:hs*1.5,dur:1200,grow:true});sfx('cannon_mast',.8);log(`💥 ${b.ko} 가라앉음!`);if(b.side==='e')B.st.sunk++;await sleep(900);checkEnd();}
@@ -1840,7 +1847,7 @@ async function lskAutoEnd(){if(!window.JVLSK||!B||B.over)return false;if(!lskLis
 function checkEnd(){if(!B||B.over)return;const p=ships('p'),e=ships('e');
  if(!e.length&&!pendingReserve('e').length)return over('win');
  if(!p.length&&!pendingReserve('p').length){const fled=B.ships.some(x=>x.side==='p'&&x.gone==='fled');return over(fled?'flee':'lose');}}
-function over(res){boardSoundStop();if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;B.lskSelect=null;busy=false;drawLegend();const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
+function over(res){cinemaHook('close','battle ended');boardSoundStop();if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;B.lskSelect=null;busy=false;drawLegend();const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
  // 우리 배 상태를 함대에 되돌리기
  const mine=B.ships.filter(x=>x.side==='p');let crew=0;const keep=[];
  for(const m of mine){if(m.gone==='sunk'||m.gone==='captured')continue;const f=s.fleet[m.fi];if(!f)continue;f.crewCount=Math.min(m.crewMax,m.crew);crew+=f.crewCount;f.hp=Math.max(.05,m.hp/m.hpMax);keep.push(f);}
@@ -1931,7 +1938,7 @@ function prizeClick(t,k){
  if(k==='take'){if(s.fleet.length>=fleetLimit())return;const f=trophyShip(e);e.taken=1;s.fleet.push(f);r.added.add(f);sfx('ui_levelup',.6);battleResult();}
  else if(r.res==='win')prizeSwap(e,ci,k==='swapPick'?Number(t.dataset.fi):null);
 }
-function finish(){boardSoundStop();if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
+function finish(){cinemaHook('close','battle finished');boardSoundStop();if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
  cancelAnimationFrame(raf);scr.classList.remove('on','quick-sea');const cb=onDoneCb;const res=B.over;B=null;pop('');
  try{J().autosave();}catch(e){}if(cb)cb(res,r);}
 // ---------- 시작 ----------
@@ -2061,7 +2068,7 @@ function navalBattleMusic(){
  if(battleBgmBag.length>1&&battleBgmBag[0]===lastBattleBgm){const j=1+Math.floor(Math.random()*(battleBgmBag.length-1));[battleBgmBag[0],battleBgmBag[j]]=[battleBgmBag[j],battleBgmBag[0]];}
  lastBattleBgm=battleBgmBag.shift();battleBgmPlayed.add(lastBattleBgm);return lastBattleBgm;
 }
-function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};if(!opt.fast){lskList().forEach(id=>window.JVCUT?.warm?.(id));if(lskList().includes('zhengchenggong'))img(ZCG_ART);}scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;if(!opt.fast)BOARD_SCENES.forEach(boardSceneImage);const s=S();onDoneCb=opt.onDone||null;
+function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));cinemaHook('close','new battle');ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};if(!opt.fast){lskList().forEach(id=>window.JVCUT?.warm?.(id));if(lskList().includes('zhengchenggong'))img(ZCG_ART);}scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;if(!opt.fast)BOARD_SCENES.forEach(boardSceneImage);const s=S();onDoneCb=opt.onDone||null;
  const notice=document.getElementById('nSigNotice');if(notice){clearTimeout(notice._t);notice.hidden=true;}mapReset();scr.querySelector('.nform-reopen').hidden=true;prepareBattle(opt,true);img(NAV_ART+'ocean.webp');for(const sh of B.ships)img(navalSprite(sh.id));if(!opt.fast)ships('p').forEach(boardAllies);scr.classList.remove('quick-sea','nboard-live','nfleet-board');scr.classList.add('on');layout();mapOverview();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  B.bgm=opt.bgm||navalBattleMusic();try{J().playBgm(B.bgm);}catch(e){}
  B.sel=ships('p')[0]||null;if(!B.sel&&!pendingReserve('p').length){over('lose');return B;}

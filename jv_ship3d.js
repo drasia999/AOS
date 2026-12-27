@@ -2,8 +2,9 @@
 import * as THREE from './vendor/three/build/three.module.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
+import {BROADSIDE_PORTS} from './jv_ship_broadside_ports.js?v=1';
 const A='assets/ships/models/',SIZE=256,STEP=15,MAX_FRAMES=128,MAX_MODELS=8;
-const models=new Map(),frames=new Map(),pending=new Map(),wanted=[];
+const models=new Map(),frames=new Map(),broadFrames=new Map(),pending=new Map(),wanted=[];
 let manifest=null,enabled=true,renderer,scene,camera,loader,root,busy=false,failed=false;
 function disposeScene(s){s.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}
 function trim(map,n,onEvict){while(map.size>n){const k=map.keys().next().value,v=map.get(k);map.delete(k);onEvict?.(k,v);}}
@@ -60,5 +61,21 @@ function frame(id,heading){if(!enabled||failed||!manifest?.has(id))return null;
  for(const d of [STEP,-STEP,2*STEP,-2*STEP]){const n=refresh(frames,key(id,deg+d));if(n)return n}
  return null;
 }
-function clear(){wanted.length=0;frames.clear();for(const v of models.values())disposeScene(v.pivot);models.clear();root?.clear();}
-window.JVSHIP3D={frame,clear,get enabled(){return enabled&&!failed},setEnabled(v){enabled=!!v&&!failed;if(!enabled)clear()},status(){return {enabled:enabled&&!failed,models:models.size,frames:frames.size,queued:wanted.length}}};
+// The cinematic uses this same loaded model and renderer, separately cached. No gameplay waits or camera changes.
+function broadside(id,side,needPorts=false){
+ if(!enabled||failed||!renderer)return null;const ports=BROADSIDE_PORTS[id]?.[side]||[];if(needPorts&&!ports.length)return null;if(side!=='port'&&side!=='starboard')return null;
+ const k=id+':'+side,ready=refresh(broadFrames,k);if(ready)return needPorts&&!ready.anchors.length?null:ready;const v=refresh(models,id);if(!v||!renderer||!enabled||failed)return null;
+ const size=512,prior=root.children.slice(),oldRotation=v.pivot.rotation.clone(),oldPosition=camera.position.clone(),oldQuaternion=camera.quaternion.clone();
+ try{root.clear();v.pivot.rotation.y=v.baseYaw-(side==='port'?Math.PI:0);root.add(v.pivot);renderer.setSize(size,size,false);
+  const target=v.h*.46;camera.position.set(0,target+.28,3.2);camera.lookAt(0,target,0);camera.updateMatrixWorld(true);renderer.render(scene,camera);
+  const raw=document.createElement('canvas');raw.width=raw.height=size;const rx=raw.getContext('2d',{willReadFrequently:true});rx.drawImage(renderer.domElement,0,0);
+  const data=rx.getImageData(0,0,size,size).data;let l=size,r=-1,t=size,b=-1;for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(data[(y*size+x)*4+3]>8){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+  if(r<=l||b<=t)return null;l=Math.max(0,l-2);t=Math.max(0,t-2);r=Math.min(size-1,r+2);b=Math.min(size-1,b+2);
+  const image=document.createElement('canvas');image.width=r-l+1;image.height=b-t+1;image.getContext('2d').drawImage(raw,l,t,image.width,image.height,0,0,image.width,image.height);
+  const anchors=ports.map(([x,y])=>[x/100,y/100]).filter(([x,y])=>{const px=l+Math.round(x*(image.width-1)),py=t+Math.round(y*(image.height-1));if(data[(py*size+px)*4+3]>8)return true;let around=0;for(const [dx,dy] of [[-4,0],[4,0],[0,-4],[0,4],[-3,-3],[3,-3],[-3,3],[3,3]]){const xx=px+dx,yy=py+dy;if(xx>=0&&yy>=0&&xx<size&&yy<size&&data[(yy*size+xx)*4+3]>8)around++;}return around>=4;});if(needPorts&&!anchors.length)return null;
+  const out={image,anchors,side,id,model3d:true};broadFrames.set(k,out);trim(broadFrames,12);return out;
+ }catch(e){console.warn('Optional naval broadside image unavailable',id);return null;}
+ finally{root.clear();v.pivot.rotation.copy(oldRotation);for(const child of prior)root.add(child);camera.position.copy(oldPosition);camera.quaternion.copy(oldQuaternion);camera.updateMatrixWorld(true);try{renderer.setSize(SIZE,SIZE,false)}catch(_){}}
+}
+function clear(){wanted.length=0;frames.clear();broadFrames.clear();for(const v of models.values())disposeScene(v.pivot);models.clear();root?.clear();}
+window.JVSHIP3D={frame,broadside,clear,get enabled(){return enabled&&!failed},setEnabled(v){enabled=!!v&&!failed;if(!enabled)clear()},status(){return {enabled:enabled&&!failed,models:models.size,frames:frames.size,queued:wanted.length}}};
