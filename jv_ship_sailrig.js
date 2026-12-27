@@ -1,5 +1,5 @@
 /* Visual-only exact Hyeopseon sail alternate and bounded cloth/batten/mast flex. No gameplay state writes. */
-import './jv_ship_rig_catalog.js?v=1';
+import './jv_ship_rig_catalog.js?v=2';
 const ID='hyeopseon';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=(lo,hi,x)=>{const t=clamp((x-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
 export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'',rig=record.id===ship&&record.sailRig==='triangle'?'triangle':'square',known=globalThis.JVSHIPRIGCATALOG?.[ship],native=known?.native||null,alternate=known?.alternates?.[rig]||null,supported=native===rig||!!alternate;return {id:ship,rig,native,alternate,supported,key:ship+':'+rig};}

@@ -5,7 +5,7 @@ import {polarLayer} from './jv_polar_3d.js?v=2';
 import {LANDMARKS} from './jv_sailing_landmarks.js?v=3';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import {createSailingHUD,swellTarget,visualWave} from './jv_sailing_nav_hud.js?v=1';
-import {sailRequest,sailFile,sailRendered,sailStatus,sailCaption,stableSailBounds,attachSailMotion} from './jv_ship_sailrig.js?v=2';
+import {sailRequest,sailFile,sailRendered,sailStatus,sailCaption,stableSailBounds,attachSailMotion} from './jv_ship_sailrig.js?v=3';
 import {oarRig} from './jv_sailing_oars.js?v=17a';
 import {createSailingTraffic} from './jv_sailing_traffic.js?v=1';
 let sailingOars=null,traffic=null;
