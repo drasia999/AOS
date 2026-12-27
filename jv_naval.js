@@ -231,6 +231,8 @@ function zhengShipMark(sh,x,y,t){
  const top=y-hs*.83;cx.font=`800 ${fs}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3*devicePixelRatio;cx.strokeStyle='#211613';cx.lineJoin='round';
  const mark=ally?'갈고리 확률 ×2':'백병 힘 75%';cx.strokeText(mark,x,top);cx.fillStyle=c;cx.fillText(mark,x,top);cx.restore();
 }
+const oarMotion=new WeakMap();
+function rowingVisual(sh,x,y,t){const p=oarMotion.get(sh);let last=p?.last??-Infinity;if(sh.anim&&p&&Math.hypot(x-p.x,y-p.y)>.01)last=t;if(!sh.anim||sh.gone||sh.sinkT||B?.fast)last=-Infinity;oarMotion.set(sh,{x,y,last});return {time:t,moving:!!sh.anim&&t-last<120};}
 function draw(t){boardSoundSync();if(!B)return;cx.setTransform(1,0,0,1,0,0);
  if(B.fleetBoard?.length){scr.classList.add('nboard-live','nfleet-board');drawFleetBoard(t);return;}scr.classList.remove('nfleet-board');
  drawOcean(t);
@@ -251,7 +253,7 @@ function draw(t){boardSoundSync();if(!B)return;cx.setTransform(1,0,0,1,0,0);
   const im=img(navalSprite(sh.id)),fallback=img(A0+'ships/jv_ship_'+sh.id+'_side.webp');
   let al=1;if(sh.sinkT){al=Math.max(0,1-(t-sh.sinkT)/1200);if(al<=0){sh.sinkT=0;continue;}}
   const f=sh.ang!=null?sh.ang:sh.f*60,angle=visualHeading(f),flip=Math.cos(angle)<0?-1:1;
-  const sw=hs*(1.17+Math.min(.47,sh.s.hull*.036)),model=window.JVSHIP3D?.frame(sh.id,f+mapYaw),art=model|| (im.ok?im:fallback);
+  const sw=hs*(1.17+Math.min(.47,sh.s.hull*.036)),model=window.JVSHIP3D?.frame(sh.id,f+mapYaw,rowingVisual(sh,x,y,t)),art=model|| (im.ok?im:fallback);
   const sx=x+(sh.shake?rnd(-3,3):0);cx.save();cx.globalAlpha=al;cx.translate(sx,y);
   // Soft oval shadow/wake follows ship heading while sails remain upright.
   cx.beginPath();cx.ellipse(0,hs*.035,Math.max(.5,hs*.62),Math.max(.5,hs*.31),0,0,Math.PI*2);
@@ -261,7 +263,7 @@ function draw(t){boardSoundSync();if(!B)return;cx.setTransform(1,0,0,1,0,0);
   cx.beginPath();cx.moveTo(-hs*.32,-hs*.13);cx.quadraticCurveTo(-hs*.68,-hs*.14,-hs*.83,-hs*.25);cx.moveTo(-hs*.32,hs*.13);cx.quadraticCurveTo(-hs*.68,hs*.14,-hs*.83,hs*.25);cx.stroke();
   cx.globalAlpha=al;cx.fillStyle=sel===sh?'#ffe27a':sh.side==='p'?'#d5f3ff':'#ffb2a4';cx.strokeStyle='#1a3942';cx.lineWidth=Math.max(1,hs*.025);cx.beginPath();cx.moveTo(hs*.79,0);cx.lineTo(hs*.60,-hs*.105);cx.lineTo(hs*.60,hs*.105);cx.closePath();cx.fill();cx.stroke();cx.restore();
   if(art.ok){let w=sw,h=w*art.height/art.width;if(h>hs*1.65){h=hs*1.65;w=h*art.width/art.height;}
-   if(art.model3d){const ax=Math.max(0,Math.min(1,art.anchorX??.5)),ay=Math.max(0,Math.min(1,art.anchorY??.79));cx.drawImage(art,-w*ax,-h*ay,w,h);if(!sh.gone)shipHitBoxes.push({sh,l:sx-w*ax,t:y-h*ay,w,h,flip:1,mask:hitMask(art)});}
+   if(art.model3d){const ax=Math.max(0,Math.min(1,art.anchorX??.5)),ay=Math.max(0,Math.min(1,art.anchorY??.79)),ref=art.hullRef;if(ref){const s=Math.min(sw/ref.w,hs*1.65/ref.h);w=art.width*s;h=art.height*s;cx.drawImage(art,-w*ax,-h*ay,w,h);if(!sh.gone)shipHitBoxes.push({sh,l:sx-ref.ax*s,t:y-ref.ay*s,w:ref.w*s,h:ref.h*s,flip:1,mask:hitMask(ref.image)});}else{cx.drawImage(art,-w*ax,-h*ay,w,h);if(!sh.gone)shipHitBoxes.push({sh,l:sx-w*ax,t:y-h*ay,w,h,flip:1,mask:hitMask(art)});}}
    else{const foreshorten=.88+.12*Math.abs(Math.cos(angle));cx.save();cx.scale(flip*foreshorten,1);cx.drawImage(art,-w*.5,-h*.79,w,h);cx.restore();if(!sh.gone)shipHitBoxes.push({sh,l:sx-w*foreshorten*.5,t:y-h*.79,w:w*foreshorten,h,flip,mask:hitMask(art)});}
   }
   cx.restore();
