@@ -76,7 +76,22 @@ function deckMul(sh){const base=trOf(sh).mel||1,d=roleOf(sh)?.crew||0;
 const gunSnd=a=>{const g=a.guns||0;return g>=6?'naval_gun_xl':g>=4?'naval_gun_l':g>=2?'naval_gun_m':'naval_gun_s';};
 const toast=(m,t)=>{try{J().toast(m,t)}catch(e){}};
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const sleep=ms=>new Promise(r=>setTimeout(r,B&&B.fast?Math.min(ms,5):ms));
+// Playback clock only. No turn, action, damage, cooldown, save or auto-mode rules are scaled.
+let playRate=1,playReal=performance.now(),playVirtual=playReal;
+const playTimers=new Set();
+function playNow(){return playVirtual+(performance.now()-playReal)*playRate;}
+function playArm(t){if(t.cancelled)return;clearTimeout(t.id);t.id=setTimeout(()=>{
+ if(t.cancelled)return;const left=t.due-playNow();if(left>1){playArm(t);return;}
+ playTimers.delete(t);t.cancelled=true;t.fn();
+},Math.max(0,(t.due-playNow())/playRate));}
+function playAfter(fn,ms){const t={fn,due:playNow()+Math.max(0,ms),cancelled:false,id:null};playTimers.add(t);playArm(t);return t;}
+function playCancel(t){if(!t)return;t.cancelled=true;clearTimeout(t.id);playTimers.delete(t);}
+function playSet(rate){if(![1,2,4].includes(rate)||rate===playRate)return false;const now=playNow();playReal=performance.now();playVirtual=now;playRate=rate;for(const t of playTimers)playArm(t);return true;}
+const sleepReal=ms=>new Promise(r=>setTimeout(r,B&&B.fast?Math.min(ms,5):ms));
+const sleep=ms=>B?.fast?sleepReal(ms):new Promise(r=>playAfter(r,ms));
+// Draw-time shake must not consume combat randomness; frame count changes with playback speed.
+function visualShake(sh,t){return 3*Math.sin(t*.173+sh.q*2.13+sh.r*3.71);}
+function speedUI(overlay=false){const e=scr?.querySelector('#nSpeed');if(!e)return;e.hidden=!B||B.over||B.fast||!!B.prep||overlay;for(const b of e.querySelectorAll('[data-speed]'))b.setAttribute('aria-pressed',String(+b.dataset.speed===playRate));}
 // ---------- 배 하나 만들기 ----------
 const OCEANISH=null;
 function mkShip(id,side,o){const s=J().SHIP[id];const hpMax=J().shipMaxHP(s);const crewMax=(s.crew*8+4)*4;
@@ -254,7 +269,7 @@ function draw(t){boardSoundSync();if(!B)return;cx.setTransform(1,0,0,1,0,0);
   let al=1;if(sh.sinkT){al=Math.max(0,1-(t-sh.sinkT)/1200);if(al<=0){sh.sinkT=0;continue;}}
   const f=sh.ang!=null?sh.ang:sh.f*60,angle=visualHeading(f),flip=Math.cos(angle)<0?-1:1;
   const sw=hs*(1.17+Math.min(.47,sh.s.hull*.036)),model=window.JVSHIP3D?.frame(sh.id,f+mapYaw,{...rowingVisual(sh,x,y,t),sailRig:sh.sailRig}),art=model|| (im.ok?im:fallback);
-  const sx=x+(sh.shake?rnd(-3,3):0);cx.save();cx.globalAlpha=al;cx.translate(sx,y);
+  const sx=x+(sh.shake?visualShake(sh,t):0);cx.save();cx.globalAlpha=al;cx.translate(sx,y);
   // Soft oval shadow/wake follows ship heading while sails remain upright.
   cx.beginPath();cx.ellipse(0,hs*.035,Math.max(.5,hs*.62),Math.max(.5,hs*.31),0,0,Math.PI*2);
   cx.fillStyle=sh.side==='p'?'rgba(60,145,185,.30)':'rgba(217,74,48,.26)';cx.fill();
@@ -288,9 +303,9 @@ function draw(t){boardSoundSync();if(!B)return;cx.setTransform(1,0,0,1,0,0);
  const wx=W-hs*1.6,wy=H*.09+hs*.4;cx.save();cx.translate(wx,wy);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(0,0,hs*.75,0,7);cx.fill();cx.rotate(visualHeading(B.wind*60));cx.strokeStyle='#e8f4ff';cx.lineWidth=3;cx.beginPath();cx.moveTo(-hs*.5,0);cx.lineTo(hs*.5,0);cx.lineTo(hs*.25,-hs*.22);cx.moveTo(hs*.5,0);cx.lineTo(hs*.25,hs*.22);cx.stroke();cx.restore();
  cx.font=`bold ${Math.round(hs*.32)}px sans-serif`;cx.textAlign='center';cx.fillStyle='#e8f4ff';cx.fillText('바람',wx,wy+hs*1.05);
  scr.classList.toggle('nboard-live',!!(B.board?.units&&B.board.sp));if(B.board)drawBoard(t);const moraleMeter=document.querySelector('#nInfo .ns-gauge[data-kind=mor]');if(moraleMeter&&B.sel){const m=navalMorale(B.sel),v=Math.round(m)+'%';if(moraleMeter.querySelector('meter').value!==m/100){moraleMeter.querySelector('meter').value=m/100;moraleMeter.querySelector('b').textContent=v;moraleMeter.title='사기 '+v;}}}
-function loop(t){draw(t||performance.now());if(B?.lskOrderOn&&!B.auto)tryOrderedLegend();raf=requestAnimationFrame(loop);}
-function addFx(o){fxs.push(Object.assign({t0:performance.now(),dur:500,sz:hs,fade:true},o));}
-function addFloat(x,y,s,c){floats.push({x,y,s,c:c||'#fff',t0:performance.now()});}
+function loop(t){draw(playNow());if(B?.lskOrderOn&&!B.auto)tryOrderedLegend();raf=requestAnimationFrame(loop);}
+function addFx(o){fxs.push(Object.assign({t0:playNow(),dur:500,sz:hs,fade:true},o));}
+function addFloat(x,y,s,c){floats.push({x,y,s,c:c||'#fff',t0:playNow()});}
 // ---------- 화면 ----------
 let scr,formPointerReset=()=>{};
 function ui(){if(scr)return;scr=document.createElement('div');scr.id='navw';scr.className='scr';
@@ -311,6 +326,7 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
 #navw .ntop{position:absolute;left:8px;right:8px;top:6px;display:flex;gap:6px;align-items:center;pointer-events:none;color:#fff4dc;font-size:14px;text-shadow:0 1px 2px #000}
 #navw .ntop b{font-size:16px}#navw .ntop .sp{flex:1}#navw .ntop button{pointer-events:auto}
 #navw .ntop{z-index:6;min-width:0}#navw .ntop b,#navw .ntop button{flex-shrink:0}#navw #nTurn{min-width:0}
+#navw #nSpeed{display:flex;align-items:center;gap:2px;flex:none;pointer-events:auto}#navw #nSpeed[hidden]{display:none}#navw #nSpeed .btn{margin:0;padding:2px 4px;min-width:32px;min-height:34px;white-space:nowrap;border-width:2px;font-variant-numeric:tabular-nums}#navw #nSpeed .btn[aria-pressed=true]{background:#e6c47d;color:#26180c;border-color:#fff0b3;font-weight:bold}
 #navw #nAutoOff{background:#2b5d4a;color:#fff;border-color:#f0d099}
 #navw #nAutoOff[hidden],#navw #nRules[hidden],#navw #nSkip[hidden],#navw #nBgmRetry[hidden]{display:none}
 #navw #nSkip{background:#75471c;color:#fff5d7;border-color:#f0d099;white-space:nowrap}
@@ -470,7 +486,7 @@ body:has(#navw.on .nform) #toast{pointer-events:none}
 @media(max-width:620px) and (orientation:portrait){#navw .ntop{flex-wrap:wrap;gap:3px}#navw .ntop #nTurn{order:9;flex:0 0 100%;font-size:11px}#navw .ntop .btn{padding:2px 6px;min-height:34px;font-size:11px}#navw .ntop b{font-size:13px}#navw .nlog{top:68px;font-size:12px}#navw .nZoom{top:max(158px,18%);left:6px;right:6px;max-width:calc(100% - 12px);flex-wrap:wrap}#navw .nZoom .btn{min-width:32px;min-height:32px;padding:2px 5px;font-size:13px}}
 #navw.nfleet-board .ntop{visibility:hidden;pointer-events:none}
 #navw.nboard-live #nLegend,#navw.nboard-live #nLog,#navw.nboard-live .nbar{visibility:hidden;pointer-events:none}
-</style><canvas></canvas><div id="nZcgState" role="status" aria-live="polite" hidden><strong>초토대장군의 깃발</strong> <b></b><br>우리 갈고리 확률 ×2 · 적 백병 힘 75%</div><div id="nZcgCut" hidden><figure><img alt=""><figcaption><b>초토대장군의 깃발</b><small>정성공 · 우리 갈고리 확률 ×2 / 적 백병 힘 75% · 2턴</small></figcaption></figure></div><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><div class="nZoom" aria-label="전장 지도 확대 및 축소"><button class="btn sm" data-n="zoomOut" type="button" aria-label="전장 지도 축소">−</button><button class="btn sm" data-n="zoomIn" type="button" aria-label="전장 지도 확대">+</button><button class="btn sm" data-n="zoomAll" type="button" aria-label="전체 26×18 전장 보기">전체</button><button class="btn sm" data-n="zoomFocus" type="button" aria-label="선택 함선 중심 보기">◎</button><button class="btn sm" data-n="cameraL" title="전장 시점 왼쪽 회전" aria-label="전장 시점 왼쪽 회전">↶</button><button class="btn sm" data-n="cameraR" title="전장 시점 오른쪽 회전" aria-label="전장 시점 오른쪽 회전">↷</button><button class="btn sm" data-n="cameraReset" title="기본 시점" aria-label="기본 시점">↺</button><button class="btn sm" data-n="cameraInspect" title="선택 함선 실제 3D 관찰">선박</button><button class="btn sm" data-n="depthInfo" type="button" hidden>수심</button></div><aside class="nlegend" id="nLegend" aria-label="함대 전설 기술" hidden><div id="nLegendGauge"></div><button class="btn sm" data-n="lsk" id="nLegendBtn" type="button">⭐ 전설 기술</button></aside><div class="nlog" id="nLog"></div><div id="nSigNotice" aria-live="polite" hidden></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><button class="btn sm main nform-reopen" data-n="formOpen" hidden>진형 배치 다시 열기</button><div id="nPop"></div>`;
+</style><canvas></canvas><div id="nZcgState" role="status" aria-live="polite" hidden><strong>초토대장군의 깃발</strong> <b></b><br>우리 갈고리 확률 ×2 · 적 백병 힘 75%</div><div id="nZcgCut" hidden><figure><img alt=""><figcaption><b>초토대장군의 깃발</b><small>정성공 · 우리 갈고리 확률 ×2 / 적 백병 힘 75% · 2턴</small></figcaption></figure></div><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><span id="nSpeed" role="group" aria-label="해전 연출 배속" title="연출과 자동전투 진행을 빠르게 · 턴·피해는 동일 · 대화/일기토는 정상 속도" hidden><button type="button" class="btn sm" data-n="playRate" data-speed="1" aria-pressed="true" aria-label="정상 속도">×1</button><button type="button" class="btn sm" data-n="playRate" data-speed="2" aria-pressed="false" aria-label="두 배 속도">×2</button><button type="button" class="btn sm" data-n="playRate" data-speed="4" aria-pressed="false" aria-label="네 배 속도">×4</button></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><div class="nZoom" aria-label="전장 지도 확대 및 축소"><button class="btn sm" data-n="zoomOut" type="button" aria-label="전장 지도 축소">−</button><button class="btn sm" data-n="zoomIn" type="button" aria-label="전장 지도 확대">+</button><button class="btn sm" data-n="zoomAll" type="button" aria-label="전체 26×18 전장 보기">전체</button><button class="btn sm" data-n="zoomFocus" type="button" aria-label="선택 함선 중심 보기">◎</button><button class="btn sm" data-n="cameraL" title="전장 시점 왼쪽 회전" aria-label="전장 시점 왼쪽 회전">↶</button><button class="btn sm" data-n="cameraR" title="전장 시점 오른쪽 회전" aria-label="전장 시점 오른쪽 회전">↷</button><button class="btn sm" data-n="cameraReset" title="기본 시점" aria-label="기본 시점">↺</button><button class="btn sm" data-n="cameraInspect" title="선택 함선 실제 3D 관찰">선박</button><button class="btn sm" data-n="depthInfo" type="button" hidden>수심</button></div><aside class="nlegend" id="nLegend" aria-label="함대 전설 기술" hidden><div id="nLegendGauge"></div><button class="btn sm" data-n="lsk" id="nLegendBtn" type="button">⭐ 전설 기술</button></aside><div class="nlog" id="nLog"></div><div id="nSigNotice" aria-live="polite" hidden></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><button class="btn sm main nform-reopen" data-n="formOpen" hidden>진형 배치 다시 열기</button><div id="nPop"></div>`;
  document.body.appendChild(scr);cv=scr.querySelector('canvas');cx=cv.getContext('2d');
  cv.addEventListener('contextmenu',e=>{if(B&&!B.board)e.preventDefault()});cv.addEventListener('pointerdown',mapDown);cv.addEventListener('pointermove',mapMove);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(type,mapUp);
@@ -581,7 +597,7 @@ function info(){syncCameraButtons();const depthButton=scr.querySelector("[data-n
  turnEl.title=fm&&fm.id!=='base'&&fm.count>1&&B.turn<=2?FORM[fm.id].desc+' · 2턴 종료까지':'적 함대를 모두 물리치면 이겨요';
  if(B.terrain)turnEl.textContent+=" · 연안 지형";if(B.depth){turnEl.textContent+=" · 수심대";turnEl.title+=" / NOAA 게임용 근사 수심대";}document.getElementById('nAutoOff').hidden=!B.auto||!playing;
  const overlay=!!document.querySelector('#navw #nPop .npop');
- document.getElementById('nRules').hidden=!playing||overlay;skipButton(overlay);
+ document.getElementById('nRules').hidden=!playing||overlay;skipButton(overlay);speedUI(overlay);
  drawLegend();tryLegend();
  if(!sh){delete e.dataset.side;e.innerHTML=`<div class="ns-head"><b>배를 고르세요</b></div><div class="ns-empty">파란 고리: 우리 배 · 빨간 고리: 적<br>적 함대를 모두 물리치면 승리</div>`;return btns();}
  const arcTxt=allArc(sh)?'사방':'옆구리(이물 조금)';
@@ -639,6 +655,7 @@ async function onTap(ev){if(!B||B.prep||busy||B.apRun||B.board||B.phase!=='p'||B
  if(o&&o.side==='e'){if(sel&&sel.side==='p'&&!sel.acted&&canFire(sel,o)){await fire(sel,o);done(sel);return;}if(sel&&sel.side==='p'&&!sel.acted&&hdist(sel,o)===1){await grapple(sel,o);done(sel);return;}B.sel=o;B.reach=null;info();return;}
  if(sel&&sel.side==='p'&&!sel.acted&&B.reach){const t=B.reach[key(h.q,h.r)];if(t&&t.path.length){await movePlan(sel,t);sel.mp-=t.c;B.reach=reach(sel);info();}}}
 async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;const k=t.dataset.n;
+ if(k==='playRate'){if(!B.over&&!B.prep&&!B.fast&&!t.closest('#nSpeed[hidden]')&&playSet(+t.dataset.speed))speedUI(false);return;}
  if(k==='depthInfo'){if(B.depth)pop('<h3>게임용 수심대</h3><p>NOAA ETOPO1의 2분 간격 표본 기반 대략적 분류입니다. 역사적 실측값, 실제 항해 지도, 암초 표시는 아닙니다.</p><p><span style="color:#809740">■</span> 20m 이하: 대형선(내구 등급 9 이상) 이동비 +1<br><span style="color:#429591">■</span> 50m 이하: 얕은 바다<br><span style="color:#5b8ea5">■</span> 200m 이하: 대륙붕<br>그 외 깊은 바다·자료 없음은 기존 이동 규칙. 육지/고립 수역은 기존 진입 불가.</p><button class="btn sm" data-n="popx">닫기</button>');return;}if(k==='cameraL'||k==='cameraR'||k==='cameraReset'){if(!mapRotate(k==='cameraL'?-30:30,k==='cameraReset'))toast('전투 연출 또는 자동 진행이 끝나면 회전할 수 있습니다.',1800);return;}
  if(k==='cameraInspect'){if(!B.over&&!B.prep&&!B.board&&!busy&&!B.auto&&!B.apRun&&!B.lskRun&&B.sel){const sh=B.sel,owner=B;try{const m=await import('./jv_naval_inspect.js?v=1');if(B===owner&&B.sel===sh)await m.inspect(sh.id,sh.ko,()=>B===owner&&!B.over);}catch(e){toast('3D 선박 관찰을 열 수 없어요. 기존 전장을 이용해 주세요.',3500);}}return;}
  if(k==='zoomAll'||k==='zoomFocus'){if(!B.over&&!B.prep&&!B.board){if(k==='zoomAll')mapOverview();else if(B.sel){const center=mapCenter(),[x,y]=px(B.sel.q,B.sel.r);mapZoom(Math.max(1,mapZ),[x*mapZ+mapX,y*mapZ+mapY],center);mapEnsureVisible(B.sel,true);} }return;}
@@ -690,7 +707,7 @@ async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;
  if(k==='flee'){sh.gone='fled';sfx('sea_sail',.6);log(`⛵ ${sh.ko} 전장에서 빠져나감`);done(sh);checkEnd();return;}
  if(k==='board'){const es=ships('e').filter(e=>hdist(sh,e)===1).sort((a,b)=>a.crew-b.crew);if(es[0]){await grapple(sh,es[0]);done(sh);}return;}}
 function skipButton(overlay){const t=document.getElementById('nSkip');if(t)t.hidden=overlay||!skipOpen()||!!B.noSkip||busy||!!B.apRun||!!B.auto;}
-function pop(h){formPointerReset();skipButton(!!h);const p=document.getElementById('nPop');document.getElementById('nRules').hidden=!!h||!!B?.over;document.getElementById('nAutoOff').hidden=!B?.auto||!!B?.over;p.innerHTML=h?`<div class="npop"><div class="pcard">${h}</div></div>`:'';}
+function pop(h){formPointerReset();skipButton(!!h);speedUI(!!h);const p=document.getElementById('nPop');document.getElementById('nRules').hidden=!!h||!!B?.over;document.getElementById('nAutoOff').hidden=!B?.auto||!!B?.over;p.innerHTML=h?`<div class="npop"><div class="pcard">${h}</div></div>`:'';}
 function done(sh){B.aim=null;sh.acted=true;sh.mp=0;B.reach=null;if(B.sel===sh){const nx=ships('p').find(x=>!x.acted);B.sel=nx||null;B.reach=nx?reach(nx):null;if(!B.auto)mapEnsureVisible(nx);}info();checkEnd();}
 // ---------- 움직임·포격 ----------
 // J 12-19 최무선: 전 함대가 제자리에서 돌아 적을 옆구리에 두고 → 동시 발사 → 원래 자세로 (tg=null이면 되돌림)
@@ -716,17 +733,17 @@ async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2
  // 발사 시각(초) = 효과음 cannon_bow2·side3·volley5·grape 의 포성 자리 (ElevenLabs 12-18)
  const TT=pat==='five'?[0,.17,.34,.51,.69]:pat==='three'?[0,.15,.31]:pat==='two'?[0,.28]:[0];
  const cinematicBattle=B,cinema=cinemaHook('begin',{eligible:!B.fast&&!B.auto&&!B.lskRun&&!opt.force&&!opt.extra&&!opt.half&&arc==='side'&&a.guns>0,battle:B,turn:B.turn,phase:B.phase,attacker:a,target:b,heading:a.ang??a.f*60,targetHeading:hexAngle(a,b),targetFacing:b.ang??b.f*60,incoming:hexAngle(b,a),shots,valid:()=>B===cinematicBattle&&!B.over&&!B.auto&&!B.fast});
- sfx(pat==='five'?'cannon_volley5':pat==='three'?'cannon_side3':pat==='two'?'cannon_bow2':'cannon_grape',.9);if(chain)setTimeout(()=>sfx2('wpn_chain','cannon_whistle'),120);if(hot)sfx2('wpn_hot','cannon_burn');
+ sfx(pat==='five'?'cannon_volley5':pat==='three'?'cannon_side3':pat==='two'?'cannon_bow2':'cannon_grape',.9);if(chain)playAfter(()=>{if(B===cinematicBattle&&!B.over)sfx2('wpn_chain','cannon_whistle');},120);if(hot)sfx2('wpn_hot','cannon_burn');
  const px2=-Math.sin(ang),py2=Math.cos(ang);// 뱃전 따라 늘어선 포문
  const nHit=Math.ceil(shots*hits/vol),encounter=B,flight=B.fast?5:380,whistleAt=B.fast?1:grape?90:180;
- setTimeout(()=>{if(B===encounter&&!B.over)sfx('cannon_whistle',.24);},whistleAt);
+ playAfter(()=>{if(B===encounter&&!B.over)sfx('cannon_whistle',.24);},whistleAt);
  addFloat(x1,y1-hs*.55,(pat==='fan'?'💥 산탄!':opt.half?'🎇 전열 두 번째 일제 사격':pat==='five'?'💥×5 일제 사격':pat==='three'?'💥×3 연사':'💥×2 연사')+(chain?' ⛓':hot?' 🔴':''),'#ffe08a');
  for(let i=0;i<shots;i++){cinemaHook('shot',cinema,i);const sp=shots>1?(i/(shots-1)-.5):0,mx=x1+Math.cos(ang)*hs*.45+px2*sp*hs*.7,my=y1+Math.sin(ang)*hs*.45+py2*sp*hs*.7;
   addFx({i:0,x:mx,y:my,sz:hs*(pat==='fan'?1.3:.9),rot:ang,dur:260,add:true});addFx({i:1,x:mx,y:my,sz:hs*(pat==='fan'?1.4:.9),dur:900,grow:true});
   if(pat==='fan'){for(let k=0;k<9;k++){const sa=ang+(k/8-.5)*.55,L=Math.hypot(x2-x1,y2-y1)*rnd(.85,1.12);addFx({i:9,x:mx,y:my,x2:x1+Math.cos(sa)*L,y2:y1+Math.sin(sa)*L,sz:hs*.28,rot:sa,dur:330+k*12,fade:false,arc:hs*.15});}
   }
   else{const ofx=rnd(-hs*.25,hs*.25)+px2*sp*hs*.5,ofy=rnd(-hs*.25,hs*.25)+py2*sp*hs*.5;addFx({i:2,w:chain?4:undefined,wk:chain?1.8:1,x:mx,y:my,x2:x2+ofx,y2:y2+ofy,sz:hs*.45,rot:ang,dur:380,fade:false,arc:hs*.4});
-   setTimeout(()=>{if(B===encounter&&!B.over){volleyImpact(b,x2,y2,ofx,ofy,i<nHit,i===0||i===nHit);cinemaHook('impact',cinema,i,i<nHit,ofx/Math.max(1,hs),ofy/Math.max(1,hs));}},flight);}
+   playAfter(()=>{if(B===encounter&&!B.over){volleyImpact(b,x2,y2,ofx,ofy,i<nHit,i===0||i===nHit);cinemaHook('impact',cinema,i,i<nHit,ofx/Math.max(1,hs),ofy/Math.max(1,hs));}},flight);}
   if(i<shots-1)await sleep((TT[i+1]-TT[i])*1000);}
  await sleep(380);
  if(B!==encounter||B.over)return;
@@ -755,23 +772,23 @@ function hullImpact(b,gain){
  const material=wpOf(b).t,metal=material==='iron'||material==='plated'||b.side==='p'&&B.ironT>=B.turn;
  impactFoley(metal?'impact_iron':(++oakHit%2?'impact_oak1':'impact_oak2'),'cannon_hit',gain);
 }
-function shakeImpact(b){const seq=(b.soundShake||0)+1;b.soundShake=seq;b.shake=1;setTimeout(()=>{if(b.soundShake===seq)b.shake=0;},190);}
+function shakeImpact(b){const seq=(b.soundShake||0)+1;b.soundShake=seq;b.shake=1;playAfter(()=>{if(b.soundShake===seq)b.shake=0;},190);}
 // Existing hit callback drives additional painted wooden fragments; deterministic cosmetic offsets preserve combat RNG.
 function visualHullBurst(x,y,seed,lead){if(B?.fast)return;const n=lead?4:2,phase=(seed||0)*.73;addFx({i:0,x,y,sz:hs*(lead?.70:.40),dur:180,add:true});addFx({i:10,x,y,sz:hs*(lead?.86:.48),dur:500,grow:true});for(let j=0;j<n;j++){const a=phase+j*2.39996,L=hs*(.30+.10*(j%3));addFx({i:6,x,y,x2:x+Math.cos(a)*L,y2:y+Math.sin(a)*L,sz:hs*.25,rot:a,dur:410+55*j,arc:hs*.30});}}
 function volleyImpact(b,x,y,ox,oy,hit,lead){
  if(hit){addFx({i:6,x:x+ox,y:y+oy,sz:hs*.9,dur:600,grow:true});visualHullBurst(x+ox,y+oy,ox+oy,lead);hullImpact(b,lead?.87:.36);shakeImpact(b);}
  else{addFx({i:4,x:x+ox*1.6,y:y+oy*1.6,sz:hs*.8,dur:650,grow:true});impactFoley('impact_water','cannon_splash',lead?.84:.33);}
 }
-async function sink(b){b.gone='sunk';b.sinkT=performance.now();const [x,y]=px(b.q,b.r);addFx({i:10,x,y,sz:hs*1.4,dur:1400,grow:true});addFx({i:4,x,y,sz:hs*1.5,dur:1200,grow:true});sfx('cannon_mast',.8);log(`💥 ${b.ko} 가라앉음!`);if(b.side==='e')B.st.sunk++;await sleep(900);checkEnd();}
+async function sink(b){b.gone='sunk';b.sinkT=playNow();const [x,y]=px(b.q,b.r);addFx({i:10,x,y,sz:hs*1.4,dur:1400,grow:true});addFx({i:4,x,y,sz:hs*1.5,dur:1200,grow:true});sfx('cannon_mast',.8);log(`💥 ${b.ko} 가라앉음!`);if(b.side==='e')B.st.sunk++;await sleep(900);checkEnd();}
 // ---------- 용머리 화염 (거북선·열두 척 전용) ★ 앞 2칸 부채꼴, 3턴에 한 번, 맞은 배에는 반드시 불이 붙음 ----------
 const isDragon=sh=>sh&&(sh.id==='geobukseon'||sh.id==='yeoldu');
 function dfTargets(a){return ships(a.side==='p'?'e':'p').filter(b=>{const d=hdist(a,b);if(d<1||d>2)return false;const ang=hexAngle(a,b);return Math.abs(((ang-a.f*60)%360+540)%360-180)<=50;});}
 const dfReady=a=>isDragon(a)&&B.turn>=(a.dfT||0);
 async function dragonFire(a){const tg=dfTargets(a);if(!tg.length)return false;busy=true;a.dfT=B.turn+3;const [x,y]=px(a.q,a.r);const ang=visualHeading(a.f*60);
- B.df={x:x+Math.cos(ang)*hs*.45,y:y+Math.sin(ang)*hs*.45,ang,t0:performance.now()};sfx('naval_dragonfire',.9);log(`🐉 ${a.ko} 용머리에서 불길을 뿜어요!`);
+ B.df={x:x+Math.cos(ang)*hs*.45,y:y+Math.sin(ang)*hs*.45,ang,t0:playNow()};sfx('naval_dragonfire',.9);log(`🐉 ${a.ko} 용머리에서 불길을 뿜어요!`);
  await sleep(520);const big=a.id==='yeoldu'?1.3:1;
  for(const b of tg){const hd=2*Math.round(rnd(4,8)*big),cd=2*Math.round((b.crew*rnd(.12,.18)+rnd(3,6))*big);const hp0=b.hp,crew0=b.crew;b.hp=Math.max(0,b.hp-hd);b.crew=Math.max(0,b.crew-cd);fcDamage(a,b,hp0-b.hp,crew0-b.crew);b.fire=Math.max(b.fire||0,2);
-  b.shake=1;setTimeout(()=>b.shake=0,300);const [bx,by]=px(b.q,b.r);addFloat(bx,by-hs*.3,`-${hp0-b.hp} 👥-${crew0-b.crew} 🔥`,'#ffb070');log(`🔥 ${b.ko} 내구 −${hp0-b.hp}, 선원 −${crew0-b.crew}, 불붙음!`);}
+  b.shake=1;playAfter(()=>b.shake=0,300);const [bx,by]=px(b.q,b.r);addFloat(bx,by-hs*.3,`-${hp0-b.hp} 👥-${crew0-b.crew} 🔥`,'#ffb070');log(`🔥 ${b.ko} 내구 −${hp0-b.hp}, 선원 −${crew0-b.crew}, 불붙음!`);}
  if(a.side==='p')B.st.df=(B.st.df||0)+1;await sleep(600);B.df=null;for(const b of tg)if(b.hp<=0)await sink(b);busy=false;return true;}
 function drawDF(t){const d=B.df;if(!d)return;const im=img(`${A0}fx/jv_fx_dragonfire.webp`);const fr=Math.min(7,Math.floor((t-d.t0)/140));const L=hs*3.3;cx.save();cx.translate(d.x,d.y);cx.rotate(d.ang);
  if(im.ok)cx.drawImage(im,fr*192,0,192,192,-L*.04,-L/2,L,L);else{cx.globalAlpha=Math.max(0,1-fr/8);cx.fillStyle='#ff8a30';cx.beginPath();cx.moveTo(0,0);cx.lineTo(L,-L*.25);cx.lineTo(L,L*.25);cx.fill();}cx.restore();}
@@ -830,10 +847,10 @@ function nbrs(q,r){return DIRS.map(([dq,dr])=>[q+dq,r+dr]);}
 function accMod(a,b){let m=0;const ta=trOf(a),tb=trOf(b);m+=(ta.acc||0)-(tb.dodge||0);if(b.smokeT>=B.turn)m-=.4;if(B.flagT&&B.flagT[a.side]>=B.turn)m+=.1;if(ships(a.side).some(x=>trOf(x).fleetAcc))m+=.1;if(a.side==='e'&&B.dreadT>=B.turn)m-=.2;return m;}
 function soft(a){return a.side==='e'&&J().prot&&J().prot()?.7:1;}
 function hurt(a,b,hd,cd,tag){const tb=trOf(b);let ar=(tb.armor||1)*(b.shieldT>=B.turn&&b.shieldT!==undefined&&B.phase!==b.side?.65:1)*soft(a);hd=Math.round(hd*ar*atkM(a));cd=Math.round(cd*(tb.crewArm||1)*soft(a)*atkM(a));
- const hp0=b.hp,crew0=b.crew;b.hp=Math.max(0,b.hp-hd);b.crew=Math.max(0,b.crew-cd);fcDamage(a,b,hp0-b.hp,crew0-b.crew);if(hd||cd){b.shake=1;setTimeout(()=>b.shake=0,260);}const [x,y]=px(b.q,b.r);addFloat(x,y-hs*.3,`${hd?'-'+hd:''}${cd?` 👥-${cd}`:''}${tag||''}`||'0','#ffb070');return [hd,cd];}
+ const hp0=b.hp,crew0=b.crew;b.hp=Math.max(0,b.hp-hd);b.crew=Math.max(0,b.crew-cd);fcDamage(a,b,hp0-b.hp,crew0-b.crew);if(hd||cd){b.shake=1;playAfter(()=>b.shake=0,260);}const [x,y]=px(b.q,b.r);addFloat(x,y-hs*.3,`${hd?'-'+hd:''}${cd?` 👥-${cd}`:''}${tag||''}`||'0','#ffb070');return [hd,cd];}
 function burn(b,n){n=n||2;if(trOf(b).fireShort)n=Math.max(1,n-1);b.fire=Math.max(b.fire||0,n);}
 function proj(a,b,fi,sz,dur,arc,w){const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);const ang=Math.atan2(y2-y1,x2-x1);addFx({i:fi,w,wk:w!=null?1.7:1,x:x1,y:y1,x2,y2,sz:hs*sz,rot:ang,dur,fade:false,arc:hs*(arc||.2)});}
-const EMW={'💥':5,'🔥':7};function emo(x,y,s,sz,dur){fxE.push({x,y,s,w:EMW[s],sz:hs*(sz||.8),t0:performance.now(),dur:dur||700});}
+const EMW={'💥':5,'🔥':7};function emo(x,y,s,sz,dur){fxE.push({x,y,s,w:EMW[s],sz:hs*(sz||.8),t0:playNow(),dur:dur||700});}
 const fxE=[];function drawEmo(t){for(let i=fxE.length-1;i>=0;i--){const f=fxE[i];const k=(t-f.t0)/f.dur;if(k>1){fxE.splice(i,1);continue;}if(f.w!=null&&wfxDraw(f.w,f.x,f.y-k*hs*.2,f.sz*1.5*(1+k*.4),0,Math.max(0,1-k*k)))continue;cx.save();cx.globalAlpha=Math.max(0,1-k*k);cx.font=`${Math.round(f.sz*(1+k*.4))}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(f.s,f.x,f.y-k*hs*.2);cx.restore();}
  if(B.fships)for(const f of B.fships){const [x1,y1]=px(f.q0,f.r0),[x2,y2]=px(f.tq,f.tr);const k=.55+.08*Math.sin(t/200);if(!wfxDraw(8,x1+(x2-x1)*k,y1+(y2-y1)*k-hs*.1,hs*1.2,Math.atan2(y2-y1,x2-x1),1)){cx.save();cx.font=`${Math.round(hs*.7)}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🔥',x1+(x2-x1)*k,y1+(y2-y1)*k-hs*.1);cx.restore();}}}
 const wlog=(a,s)=>log(`${a.side==='p'?'🔵':'🔴'} ${a.ko} ${s}`);
@@ -923,8 +940,8 @@ function unitSet(side,sh){let k;
 function sigHook(a,b){return !B.lskRun&&!B.lskBd&&hdist(a,b)===1&&!trOf(b).hookImm&&sigOf(a,'hook');}
 function hookChance(a,b){if(sigHook(a,b))return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;const ordinary=Math.max(.1,Math.min(.9,c));return a.side==='p'&&B.zcgT>=B.turn?Math.min(1,ordinary*2):ordinary;}
 async function grapple(a,b,auto){busy=true;const special=sigHook(a,b),ch=hookChance(a,b),ok=(B&&B.sure)||Math.random()<ch;if(special)sigUse(a,special);const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);
- B.rope={x1,y1,x2,y2,t0:performance.now(),ok};sfx('naval_grapple',.8);log(`🪝 ${a.side==='p'?'우리가':'적이'} 갈고리를 던져요… (걸릴 확률 ${Math.round(ch*100)}%)`);
- await sleep(700);if(!ok){B.rope.cut=performance.now();sfx('naval_rope_snap',.7);log(a.side==='p'?'🪝 갈고리가 빗나갔어요! 이번 차례는 끝':'🪝 적의 갈고리를 쳐냈어요!');await sleep(600);B.rope=null;busy=false;return false;}
+ B.rope={x1,y1,x2,y2,t0:playNow(),ok};sfx('naval_grapple',.8);log(`🪝 ${a.side==='p'?'우리가':'적이'} 갈고리를 던져요… (걸릴 확률 ${Math.round(ch*100)}%)`);
+ await sleep(700);if(!ok){B.rope.cut=playNow();sfx('naval_rope_snap',.7);log(a.side==='p'?'🪝 갈고리가 빗나갔어요! 이번 차례는 끝':'🪝 적의 갈고리를 쳐냈어요!');await sleep(600);B.rope=null;busy=false;return false;}
  sfx('port_sack',.6);log('🪝 갈고리가 걸렸어요! 배를 끌어당겨요');B.rope.hold=1;
  // 두 배를 살짝 서로 끌어당기는 연출
  for(let i=0;i<10;i++){a.anim=[x1+(x2-x1)*.12*i/10,y1+(y2-y1)*.12*i/10];b.anim=[x2-(x2-x1)*.12*i/10,y2-(y2-y1)*.12*i/10];B.rope.x1=a.anim[0];B.rope.y1=a.anim[1];B.rope.x2=b.anim[0];B.rope.y2=b.anim[1];await sleep(45);}
@@ -934,7 +951,7 @@ function drawRope(t){const r=B.rope;if(!r)return;const k=Math.min(1,(t-r.t0)/600
  const gi=img(`${A0}fx/jv_fx_grapple.webp`);if(gi.ok){const ct=r.cut?Math.min(1,(t-r.cut)/500):0;const fr=r.cut?6:r.hold?(Math.floor(t/160)%2?5:4):Math.min(3,Math.floor(k*4));const sz=hs*(r.cut?1.8:1.6);cx.translate(ex,ey);if(!r.cut)cx.rotate(Math.atan2(r.y2-r.y1,r.x2-r.x1)+(r.x2<r.x1?Math.PI:0));if(r.x2<r.x1)cx.scale(-1,1);cx.globalAlpha=r.cut?1-ct*.6:1;cx.drawImage(gi,fr*192,0,r.cut?384:192,192,-sz*.6,-sz/2,r.cut?sz*2:sz,sz);}else{cx.font=`${Math.round(hs*.55)}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(r.cut?'✂':'🪝',ex,ey);}cx.restore();}
 function beginBoard(a,b,Q,hookSkill=null){
  const p=a.side==='p'?a:b,e=a.side==='p'?b:a;
- B.board={p,e,t0:performance.now(),units:null,phase:'start',pm:B.nextPm||1,em:B.nextEm||1,att:a.side,half:B.nextHalf||0,scene:Q?null:BOARD_SCENES[boardSceneNext++%BOARD_SCENES.length]};B.nextPm=0;B.nextEm=0;B.nextHalf=0;
+ B.board={p,e,t0:playNow(),units:null,phase:'start',pm:B.nextPm||1,em:B.nextEm||1,att:a.side,half:B.nextHalf||0,scene:Q?null:BOARD_SCENES[boardSceneNext++%BOARD_SCENES.length]};B.nextPm=0;B.nextEm=0;B.nextHalf=0;
  if(b===p&&p.id==='yeoldu')B.board.em*=.8;
  B.board.off={p:offOf(p),e:offOf(e)};const fb=(J().fameB?J().fameB():0);
  B.board.mor={p:Math.min(95,60+Math.min(15,fb/100)+(B.board.pm>1?25:B.board.pm<1?-20:0)+(p.crew>e.crew*1.5?8:p.crew*1.5<e.crew?-8:0)),e:Math.min(95,55+(e.capt&&/검은 닻/.test(e.capt)?8:0)+(B.board.em<1?-20:0)+(e.crew>p.crew*1.5?8:e.crew*1.5<p.crew?-8:0))};
@@ -952,7 +969,7 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
  const Q=!!B.bdQuiet;busy=true;const p=a.side==='p'?a:b,e=a.side==='p'?b:a;
  const {c0,extra,single}=beginBoard(a,b,Q,hookSkill);
  let res=null;
- for(let round=1;!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.visual=boardVisual(bd,powerOf(p,bd.pm),powerOf(e,bd.em));bd.t0=performance.now();
+ for(let round=1;!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.visual=boardVisual(bd,powerOf(p,bd.pm),powerOf(e,bd.em));bd.t0=playNow();
   const encounter=B,active=()=>B===encounter&&B.board===bd&&!B.over;
   // 실제로 칼이 닿은 뒤에만 도전한다. 한 합 만에 끝나는 전투에도 기회가 있다.
   const eligible=!single&&!B.fast&&(!B.auto||B.melAuto)&&window.JVDUEL&&!e.noCap&&p.crew>0&&e.crew>0&&!bd.duelled;
@@ -968,10 +985,10 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
     if(won){bd.pm*=1.35;bd.em*=.6;bd.mor.e=Math.max(0,bd.mor.e-8);log('⚔ 백병전 도중 1대1 승리! 적 선원들의 기세가 꺾였어요');}
     else{bd.pm*=.75;bd.mor.p=Math.max(0,bd.mor.p-6);log('💢 백병전 도중 1대1 패배… 우리 선원들의 기세가 꺾였어요');}
    }else{bd.pm*=.9;bd.em*=1.1;log('🛡 1대1을 피하고 백병전을 이어 가요');}
-   bd.phase='fight';bd.t0=performance.now()-callAt*sp;bd.hold=null;
+   bd.phase='fight';bd.t0=playNow()-callAt*sp;bd.hold=null;
   }
   const hit=boardHit(bd);
-  const elapsed=sp?(performance.now()-bd.t0)/sp:0;
+  const elapsed=sp?(playNow()-bd.t0)/sp:0;
   await sleep(Math.max(0,(RT.impact-elapsed)*sp));if(!active())return null;
   applyBoardHit(bd,hit,c0);
   await sleep((RT.clear-RT.impact+500)*sp);if(!active())return null;
@@ -1039,8 +1056,8 @@ function powerOf(sh,mul,bd=B.board){const sk=(sh.side==='p'?(sh.melSk||400):sh.m
  const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*deckMul(sh)*(mul||1)*(bd?.p===sh?(bd.sigMul||1)*(!B.lskRun&&!B.lskBd?formMod(sh,'mel'):1):1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.75:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
 
 // ---------- 척준경 「홀로 적진에」 연출 (J 12-19) ----------
-function animTo(sh,x2,y2,ms){return new Promise(res=>{const [x1,y1]=sh.anim||px(sh.q,sh.r);if(B.fast||!ms){sh.anim=[x2,y2];return res();}const a0=sh.ang!=null?sh.ang:sh.f*60;const [vx,vy]=unprojected(x2-x1,y2-y1),th=Math.atan2(vy,vx)*180/Math.PI+90;const d=((th-a0+540)%360)-180;const t0=performance.now();
- (function st(){const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;sh.anim=[x1+(x2-x1)*e,y1+(y2-y1)*e];sh.ang=a0+d*Math.min(1,k*3);if(k<1)requestAnimationFrame(st);else res();})();});}
+function animTo(sh,x2,y2,ms){return new Promise(res=>{const [x1,y1]=sh.anim||px(sh.q,sh.r);if(B.fast||!ms){sh.anim=[x2,y2];return res();}const a0=sh.ang!=null?sh.ang:sh.f*60;const [vx,vy]=unprojected(x2-x1,y2-y1),th=Math.atan2(vy,vx)*180/Math.PI+90;const d=((th-a0+540)%360)-180;const t0=playNow();
+ (function st(){const k=Math.min(1,(playNow()-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;sh.anim=[x1+(x2-x1)*e,y1+(y2-y1)*e];sh.ang=a0+d*Math.min(1,k*3);if(k<1)requestAnimationFrame(st);else res();})();});}
 function drawLeap(t){const L=B&&B.leap;if(!L)return;const k=Math.min(1,(t-L.t0)/L.dur);cx.save();
  if(k<1){const x=L.x1+(L.x2-L.x1)*k,y=L.y1+(L.y2-L.y1)*k-Math.sin(Math.PI*k)*hs*1.6;
   cx.strokeStyle='rgba(255,226,122,.75)';cx.lineWidth=hs*.12;cx.lineCap='round';cx.beginPath();for(let j=0;j<=12;j++){const kk=Math.max(0,k-.35)+(k-Math.max(0,k-.35))*j/12;const xx=L.x1+(L.x2-L.x1)*kk,yy=L.y1+(L.y2-L.y1)*kk-Math.sin(Math.PI*kk)*hs*1.6;j?cx.lineTo(xx,yy):cx.moveTo(xx,yy);}cx.stroke();
@@ -1519,7 +1536,7 @@ async function autoLoop(){if(B?.turn>=2)reserveAuto('p',B.turn>=3);while(B&&B.au
   const r=await aiTurn(sh,true);if(!B||B.over||r==='paused')break;if(alive(sh))done(sh);else{info();checkEnd();}await sleep(100);}}
 async function fireTick(){await fshipTick();for(const sh of B.ships.filter(alive)){if(sh.fire){const d=Math.round(sh.hpMax*.04);sh.hp=Math.max(0,sh.hp-d);sh.fire--;if(trOf(sh).fireShort&&sh.fire>0&&!sh._fs){sh._fs=1;sh.fire--;}if(!sh.fire)sh._fs=0;const [x,y]=px(sh.q,sh.r);addFloat(x,y,'🔥-'+d,'#ffb070');if(sh.hp<=0)await sink(sh);}}}
 function newTurn(){if(B.over)return;B.turn++;if(B.turn%3===0&&Math.random()<.5){B.wind=(B.wind+(Math.random()<.5?1:5))%6;log('🌬 바람이 바뀌었어요');}
- B.phase='p';if(B.auto&&B.turn>=2)reserveAuto('p',B.turn>=3);let rdy=0;for(const sh of ships('p')){sh.acted=false;sh.turned=0;sh.mp=mpOf(sh);sh.sigArms={};if(sh.cd)for(const k in sh.cd)if(k!=='fship'&&k!=='mend'&&sh.cd[k]===B.turn)rdy=1;if(sh.dfT===B.turn)rdy=1;}if(rdy)setTimeout(()=>sfx2('wpn_cooldown_ready','ui_click'),300);for(const sh of ships('e'))sh.acted=false;
+ B.phase='p';if(B.auto&&B.turn>=2)reserveAuto('p',B.turn>=3);let rdy=0;for(const sh of ships('p')){sh.acted=false;sh.turned=0;sh.mp=mpOf(sh);sh.sigArms={};if(sh.cd)for(const k in sh.cd)if(k!=='fship'&&k!=='mend'&&sh.cd[k]===B.turn)rdy=1;if(sh.dfT===B.turn)rdy=1;}if(rdy){const encounter=B;playAfter(()=>{if(B===encounter&&!B.over)sfx2('wpn_cooldown_ready','ui_click');},300);};for(const sh of ships('e'))sh.acted=false;
  B.sel=ships('p')[0]||null;B.reach=B.sel?reach(B.sel):null;if(!B.auto)mapEnsureVisible(B.sel);info();if(!B.auto)log(`${B.turn}턴 — 우리 차례`);if(B.auto)autoPlayer();}
 // ---------- 전설 액티브 스킬 (J 12-18, 표 = jv_lsk.js JVLSK.T) ----------
 const LT=()=>(window.JVLSK&&JVLSK.T)||{};
@@ -1615,7 +1632,7 @@ async function zhengRally(t){
   try{await sleep(1060);}finally{if(B===encounter)cut.hidden=true;}
  }
  if(B!==encounter||B.over)return;
- B.zcgT=B.turn+1;B.zcgFlash=performance.now();info();
+ B.zcgT=B.turn+1;B.zcgFlash=playNow();info();
  if(!B.fast){
   if(!zcgMotion.matches)for(const sh of [...ships('p'),...ships('e')]){const [x,y]=px(sh.q,sh.r);emo(x-hs*.45,y,'🚩',.83,1250);}
  }
@@ -1624,26 +1641,26 @@ const SC_OWN={yisunsin:1,choemuseon:1,cheokjungyeong:1};
 function lskBanner(id){const t=LT()[id];const a=lskShip(id);const [x,y]=a?px(a.q,a.r):[W/2,H/2];emo(x,y-hs*.5,'⭐',1.4,1400);addFloat(x,y-hs*.9,`${JVLSK.nm(id)} 「${t.ko}」!`,'#ffe27a');sfx2('wpn_flag','town_courtdrum');}
 // 전설·주인공 스킬은 빗나가지 않음 (J 12-19): 쓰는 동안 B.sure → 포격·박격·갈고리 반드시 맞음
 async function lskUse(id,tg){if(!B||B.lskRun||B.board)return false;const encounter=B;B.lskRun=1;B.sure=1;try{return await lskUse0(id,tg);}finally{if(B===encounter){B.sure=0;B.lskRun=0;}}}
-async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){toast(why);return false;}if(t.tg&&!lskTargets(id).includes(tg))return false;const a=lskShip(id);busy=true;if(!FOC_SUP.has(id))B.lskTurn=B.turn;B.lskU=B.lskU||{};B.lskU[id]=(B.lskU[id]||0)+1;if(FOC_SUP.has(id)){B.lskReady??={};B.lskReady[id]=B.turn+SUPPORT_SPAN[id]+2;}else B.focus=Math.max(0,fcOf()-fcMax(id));/* J 12-19: 모든 액티브 스킬은 컷인이 완전히 사라진 뒤 시작 */const encounter=B;if(id!=='zhengchenggong'){const cw=lskCut(t,JVLSK.nm(id),id);await sleep(cw?cw+(FOC_SUP.has(id)?0:150):0);if(B!==encounter||B.over)return true;if(!FOC_SUP.has(id)){lskBanner(id);await sleep(B.fast?0:450);if(!SC_OWN[id])await sleep(lskScene(id));if(B!==encounter||B.over)return true;}}
+async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){toast(why);return false;}if(t.tg&&!lskTargets(id).includes(tg))return false;const a=lskShip(id);busy=true;if(!FOC_SUP.has(id))B.lskTurn=B.turn;B.lskU=B.lskU||{};B.lskU[id]=(B.lskU[id]||0)+1;if(FOC_SUP.has(id)){B.lskReady??={};B.lskReady[id]=B.turn+SUPPORT_SPAN[id]+2;}else B.focus=Math.max(0,fcOf()-fcMax(id));/* J 12-19: 모든 액티브 스킬은 컷인이 완전히 사라진 뒤 시작 */const encounter=B;if(id!=='zhengchenggong'){const cw=lskCut(t,JVLSK.nm(id),id);await sleepReal(cw);if(cw&&!FOC_SUP.has(id))await sleep(150);if(B!==encounter||B.over)return true;if(!FOC_SUP.has(id)){lskBanner(id);await sleep(B.fast?0:450);if(!SC_OWN[id])await sleepReal(lskScene(id));if(B!==encounter||B.over)return true;}}
  const E=ships('e'),P=ships('p');let msg='';
  try{
  if(id==='yisunsin'){/* J 12-19: 전 함대가 적 배 1척씩 맡아 붙고 백병전. 우리 힘 ×1.5, 선원이 적보다 적으면 차이에 비례해 더 ★ */
   const used=new Set(),landing=new Set();const pairs=[];for(const x of P.slice().sort((u,v)=>v.crew-u.crew).slice(0,5)){const c=E.filter(e=>alive(e)&&!used.has(e)).sort((u,v)=>hdist(x,u)-hdist(x,v));for(const e of c){let spot=hdist(x,e)<=1?[x.q,x.r,x.f]:null;for(let d=0;d<6&&!spot;d++){const q=e.q+DIRS[d][0],r=e.r+DIRS[d][1];if(navigable(q,r)&&!shipAt(q,r)&&!landing.has(key(q,r)))spot=[q,r,(d+3)%6];}if(spot){used.add(e);landing.add(key(spot[0],spot[1]));pairs.push([x,e,spot]);break;}}}
   for(const [x,e,sp] of pairs){x.q=sp[0];x.r=sp[1];x.f=sp[2];x.ang=null;const [qx,qy]=px(x.q,x.r);emo(qx,qy,'⚔',1.2,900);}
-  if(pairs.length){sfx2('wpn_raid','naval_oars');await sleep(B.fast?0:600);await sleep(lskScene(id));}
+  if(pairs.length){sfx2('wpn_raid','naval_oars');await sleep(B.fast?0:600);await sleepReal(lskScene(id));}
   /* J 12-20 (9차): 효과 70% — 힘 배율의 더해지는 부분만 ×0.7(×1.5 → ×1.35, 최대 ×2.25 → ×1.875). 모든 백병전을 한꺼번에 계산해 한 화면에 카드로 보여 줌 */
   const encounter=B;const R=await fleetBoard(pairs);if(B!==encounter||!B)return true;
   if(R.length){await ysSheet(R,P.filter(x=>!pairs.some(q=>q[0]===x)));if(B!==encounter)return true;for(const r of R)if(r.h>0){const [hx,hy]=px(r.x.q,r.x.r);addFloat(hx,hy,'🩹+'+r.h,'#a8f0b0');}}msg=`${R.length}척이 적 배에 동시에 붙어 백병전`;}
 
- else if(id==='choemuseon'){const L=P.filter(x=>!x.acted);await broadTurn(L,tg);await sleep(lskScene(id));busy=false;await Promise.all(L.map((x,i)=>sleep(B.fast?0:i*70).then(()=>alive(tg)?fire(x,tg,{force:1,mul:2}):null)));busy=true;await broadTurn(L,null);for(const x of L){x.acted=true;x.mp=0;}msg=`${L.length}척이 ${tg.ko}에 동시 일제 사격`;}
+ else if(id==='choemuseon'){const L=P.filter(x=>!x.acted);await broadTurn(L,tg);await sleepReal(lskScene(id));busy=false;await Promise.all(L.map((x,i)=>sleep(B.fast?0:i*70).then(()=>alive(tg)?fire(x,tg,{force:1,mul:2}):null)));busy=true;await broadTurn(L,null);for(const x of L){x.acted=true;x.mp=0;}msg=`${L.length}척이 ${tg.ko}에 동시 일제 사격`;}
  else if(id==='cheokjungyeong'){const L=E.filter(e=>!e.noCap);const f=L.find(e=>e.capt&&/검은 닻|두목|간부/.test(e.capt))||L.sort((u,v)=>(v.hpMax-u.hpMax)||(v.crew-u.crew))[0];const cn=f.capt||'적 선장';
   // 1) 우리 배가 적 기함 쪽으로 — 한 칸 사이를 두고(거리 2) 섬
   const home=[a.q,a.r,a.f];let spot=null,best=1e9;for(let q=0;q<40;q++)for(let r=0;r<40;r++){if(!navigable(q,r))continue;const o=shipAt(q,r);if(o&&o!==a)continue;const dd=hdist({q,r},f);if(dd!==2&&dd!==1)continue;const sc=(dd===2?0:100)+hdist({q,r},a);if(sc<best){best=sc;spot=[q,r];}}
   if(spot&&(spot[0]!==a.q||spot[1]!==a.r)){sfx('sea_sail',.5);const [tx,ty]=px(spot[0],spot[1]);await animTo(a,tx,ty,900);a.q=spot[0];a.r=spot[1];a.anim=null;}
   // 2) 홀로 날아올라 적 기함 위에 착지
-  const [ax,ay]=px(a.q,a.r),[ex,ey]=px(f.q,f.r);sfx2('wpn_raid','melee_cry');B.leap={x1:ax,y1:ay,x2:ex,y2:ey,t0:performance.now(),dur:B.fast?1:650};await sleep(B.fast?0:650);sfx2('melee_clash','cannon_mast');addFx({i:5,x:ex,y:ey,sz:hs*1.6,dur:700,grow:true});emo(ex,ey-hs*.3,'💥',1.2,600);await sleep(B.fast?0:600);
+  const [ax,ay]=px(a.q,a.r),[ex,ey]=px(f.q,f.r);sfx2('wpn_raid','melee_cry');B.leap={x1:ax,y1:ay,x2:ex,y2:ey,t0:playNow(),dur:B.fast?1:650};await sleep(B.fast?0:650);sfx2('melee_clash','cannon_mast');addFx({i:5,x:ex,y:ey,sz:hs*1.6,dur:700,grow:true});emo(ex,ey-hs*.3,'💥',1.2,600);await sleep(B.fast?0:600);
   // 3) 적장을 꿇리고 칼을 들이댐
-  emo(ex,ey-hs*.4,'🧎',1.1,2000);sfx2('melee_fall','ui_wrong');f.noCap=1;addFloat(ex,ey,'선장 항복!','#ffb0a0');await sleep(kneelScene(cn,f.ko));
+  emo(ex,ey-hs*.4,'🧎',1.1,2000);sfx2('melee_fall','ui_wrong');f.noCap=1;addFloat(ex,ey,'선장 항복!','#ffb0a0');await sleepReal(kneelScene(cn,f.ko));
   // 4) 적 기함 전장 이탈 (가까운 가장자리로)
   const [gx,gy]=[ex+(ex<W/2?-1:1)*W*.6,ey];sfx('sea_sail',.6);log(`🏳 ${f.ko} — 선장 ${cn}이 무릎을 꿇고 배를 물렸어요`);await animTo(f,gx,gy,B.fast?0:1100);f.anim=null;f.gone='fled';
   // 5) 우리 배는 원래 자리로
@@ -1697,7 +1714,7 @@ async function fleetBoard(pairs){
    panels.push({bd,c0,e0,initial:setup.c0,pm,hit:boardHit(bd)});
   }
   if(!panels.length)return R;
-  const t0=performance.now();for(const o of panels)o.bd.t0=t0;
+  const t0=playNow();for(const o of panels)o.bd.t0=t0;
   if(!Q)B.fleetBoard=panels;
   if(!Q){await sleep(RT.charge);if(!active())return R;await sleep(RT.impact-RT.charge);}
   if(!active())return R;
@@ -1720,7 +1737,7 @@ function ysSheet(R,idle){if(!B||B.fast)return Promise.resolve();const lab={p:'�
  const ic=x=>`<div class="yscard i"><b>${x.ko}</b><b class="r">교전 없음</b><br><small>내구 ${Math.round(x.hp/x.hpMax*100)}% · 선원 ${x.crew}/${x.crewMax}</small></div>`;
  const w=R.filter(r=>r.res==='p'&&r.e.gone==='captured').length;
  return new Promise(res=>{pop(`<b>⚔ 생즉사 사즉생 — 함대 백병전</b> <small>${R.length}곳에서 동시에 · 나포 ${w}척</small><div class="yscards">${R.map(card).join('')}${idle.map(ic).join('')}</div><div class="row" style="justify-content:center"><button class="btn main" data-bd="ysok">확인</button></div>`);
-  let t=null;const end=()=>{scr.removeEventListener('click',h);clearTimeout(t);pop('');res();};const h=ev=>{if(ev.target.closest('[data-bd="ysok"]'))end();};scr.addEventListener('click',h);if(B.auto)t=setTimeout(end,3500);});}
+  let t=null;const end=()=>{scr.removeEventListener('click',h);playCancel(t);pop('');res();};const h=ev=>{if(ev.target.closest('[data-bd="ysok"]'))end();};scr.addEventListener('click',h);if(B.auto)t=playAfter(end,3500);});}
 function drawLegend(){
  const e=document.getElementById('nLegend'),btn=document.getElementById('nLegendBtn'),g=document.getElementById('nLegendGauge');if(!e||!btn||!g)return;
  const L=B&&!B.over?lskList().filter(id=>lskShip(id)):[];e.hidden=!L.length;if(!L.length)return;
@@ -1993,7 +2010,7 @@ function prizeClick(t,k){
  else if(r.res==='win')prizeSwap(e,ci,k==='swapPick'?Number(t.dataset.fi):null);
 }
 function finish(){cinemaHook('close','battle finished');boardSoundStop();if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
- cancelAnimationFrame(raf);scr.classList.remove('on','quick-sea');const cb=onDoneCb;const res=B.over;B=null;pop('');
+ cancelAnimationFrame(raf);scr.classList.remove('on','quick-sea');const cb=onDoneCb;const res=B.over;B=null;playSet(1);pop('');
  try{J().autosave();}catch(e){}if(cb)cb(res,r);}
 // ---------- 시작 ----------
 // opt: {foes:[{id,crew?,capt?,unit?,pt?,duelSheet?,cap?}], first:'p'|'e', title, fast, onDone(res,result)}
@@ -2122,18 +2139,18 @@ function navalBattleMusic(){
  if(battleBgmBag.length>1&&battleBgmBag[0]===lastBattleBgm){const j=1+Math.floor(Math.random()*(battleBgmBag.length-1));[battleBgmBag[0],battleBgmBag[j]]=[battleBgmBag[j],battleBgmBag[0]];}
  lastBattleBgm=battleBgmBag.shift();battleBgmPlayed.add(lastBattleBgm);return lastBattleBgm;
 }
-function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));cinemaHook('close','new battle');ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};if(!opt.fast){lskList().forEach(id=>window.JVCUT?.warm?.(id));if(lskList().includes('zhengchenggong'))img(ZCG_ART);}scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;if(!opt.fast)BOARD_SCENES.forEach(boardSceneImage);const s=S();onDoneCb=opt.onDone||null;
+function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));cinemaHook('close','new battle');playSet(1);ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};if(!opt.fast){lskList().forEach(id=>window.JVCUT?.warm?.(id));if(lskList().includes('zhengchenggong'))img(ZCG_ART);}scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;if(!opt.fast)BOARD_SCENES.forEach(boardSceneImage);const s=S();onDoneCb=opt.onDone||null;
  const notice=document.getElementById('nSigNotice');if(notice){clearTimeout(notice._t);notice.hidden=true;}mapReset();scr.querySelector('.nform-reopen').hidden=true;prepareBattle(opt,true);img(NAV_ART+'ocean.webp');for(const sh of B.ships)img(navalSprite(sh.id));if(!opt.fast)ships('p').forEach(boardAllies);scr.classList.remove('quick-sea','nboard-live','nfleet-board');scr.classList.add('on');layout();mapOverview();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  B.bgm=opt.bgm||navalBattleMusic();try{J().playBgm(B.bgm);}catch(e){}
  B.sel=ships('p')[0]||null;if(!B.sel&&!pendingReserve('p').length){over('lose');return B;}
  const battle=B,begin=()=>{if(B!==battle||B.over)return;opt.onBegin?.();B.reach=B.sel?reach(B.sel):null;info();mapOverview();log(opt.title||'⚔ 적 함대와 맞섰어요!');pop('');
-  if(opt.first==='e'){B.sel=null;B.reach=null;B.phase='e';info();setTimeout(()=>{if(B===battle&&!B.over)enemyPhase();},600);}
+  if(opt.first==='e'){B.sel=null;B.reach=null;B.phase='e';info();playAfter(()=>{if(B===battle&&!B.over)enemyPhase();},600);}
  };
  const guided=S()?.tut?.g&&!S().tut.g.done;
  if(!opt.fast&&!guided&&ships('p').length){B.prep={id:'base',order:ships('p').map(x=>x.fi),pick:-1,begin};info();formDraw();document.querySelector('#nPop [data-n=formShape]')?.focus({preventScroll:true});}
  else begin();
  return B;}
-const RULES=`• <b>출전 진형</b>: 시작 전에 배치와 자리를 고를 수 있어요. 진형 보정은 2턴 종료까지(이동은 첫 턴만)이며, 한 척과 빠른 해전에는 적용 안 돼요.<br>• <b>전장 26×18</b>: 가로·세로가 각각 두 배로 넓어진 육각 해도예요. 기본 확대에서 기존 함선 크기를 유지해요. 끌어서 이동하고, 전체 버튼으로 모든 칸을 보며, ◎로 선택 함선에 돌아와요. 두 손가락 또는 PC 마우스 휠로 확대·축소할 수 있어요.<br>• <b>⭐ 전설 스킬</b>: 공격형은 첫 턴 이후에 사용하며, 일반 포격과 백병전으로 피해를 주면 게이지가 차요. 최대 200까지 모으고 쓸 때 100을 소모해요. 지원형은 처음부터 쓸 수 있고, 효과가 끝난 뒤 두 턴을 기다려요. 공격형은 인물마다 해전당 1회, 한 턴에 하나만 써요. 필살 버튼에서 사용 순서를 정하고 예약하면 조건을 만족하는 공격형부터 자동으로 발동해요. 지원형은 게이지 없이 반복 사용해요.<br>• <b>배마다 무기가 달라요</b>: 사격 방식(2연사 명중 +8% · 3연사 · 5연속 발 수 +15% · 전열 일제 사격 두 번), 특수 무기 버튼(몇 턴에 한 번, 버튼에 남은 턴), 고유 특성(배 정보 ✦). 군·균 배는 🔥 화공선을 한 판에 1번 띄울 수 있어요. 적도 자기 배 무기를 써요.<br>
+const RULES=`• <b>×1 · ×2 · ×4</b>: 해전 연출과 자동전투 진행 속도를 바꿔요. 턴·피해·결과는 같으며 대화와 별도 1대1/전설 영상은 정상 속도를 유지해요.<br>• <b>출전 진형</b>: 시작 전에 배치와 자리를 고를 수 있어요. 진형 보정은 2턴 종료까지(이동은 첫 턴만)이며, 한 척과 빠른 해전에는 적용 안 돼요.<br>• <b>전장 26×18</b>: 가로·세로가 각각 두 배로 넓어진 육각 해도예요. 기본 확대에서 기존 함선 크기를 유지해요. 끌어서 이동하고, 전체 버튼으로 모든 칸을 보며, ◎로 선택 함선에 돌아와요. 두 손가락 또는 PC 마우스 휠로 확대·축소할 수 있어요.<br>• <b>⭐ 전설 스킬</b>: 공격형은 첫 턴 이후에 사용하며, 일반 포격과 백병전으로 피해를 주면 게이지가 차요. 최대 200까지 모으고 쓸 때 100을 소모해요. 지원형은 처음부터 쓸 수 있고, 효과가 끝난 뒤 두 턴을 기다려요. 공격형은 인물마다 해전당 1회, 한 턴에 하나만 써요. 필살 버튼에서 사용 순서를 정하고 예약하면 조건을 만족하는 공격형부터 자동으로 발동해요. 지원형은 게이지 없이 반복 사용해요.<br>• <b>배마다 무기가 달라요</b>: 사격 방식(2연사 명중 +8% · 3연사 · 5연속 발 수 +15% · 전열 일제 사격 두 번), 특수 무기 버튼(몇 턴에 한 번, 버튼에 남은 턴), 고유 특성(배 정보 ✦). 군·균 배는 🔥 화공선을 한 판에 1번 띄울 수 있어요. 적도 자기 배 무기를 써요.<br>
 • 차례마다 우리 배를 하나씩 골라 <b>이동 → 행동 1번</b>(포격 · 갈고리 · 수리 · 대기 · 이탈).<br>
 • <b>이동</b>: 앞으로 1칸 = 1, 60° 돌기 = 1. 이동 칸 = 2 + 속도÷3, 바람을 등지면 +1, 맞바람이면 −1(맞바람 7 이상은 손해 없음). 선회 7 이상인 배는 차례마다 한 번 공짜로 돎. 항해 숙련 Lv6 이상 +1.<br>
 • <b>포격</b>: 화포는 <b>옆구리</b>로 쏨. 이물 쪽은 1/3만, 고물 쪽은 못 쏨(거북선·열두 척은 사방). 사거리 2칸 + 화포 4 이상 +1, 8 이상 +1. 명중은 포술 숙련·거리로 정해짐.<br>
@@ -2142,5 +2159,5 @@ const RULES=`• <b>출전 진형</b>: 시작 전에 배치와 자리를 고를 
 • <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원과 내구에 피해를 주고 반드시 불이 붙어요. 3턴에 한 번.<br>• <b>✦ 직책 특화기</b>: 지정 직책에 배치된 인물의 명령을 직접 선택해요. 자동전투에서는 AI가 골라요. 전투 화면의 직책 특화기에서 효과와 최근 발동을 볼 수 있어요. 사용한 기술은 다음 턴부터 다시 쓸 수 있어요.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)을 얻어요. 적 항복 시 출전 함대 평균 티어(반올림, 호위선 제외)보다 낮으면 50%, 동급 25%, +1티어 10%, +2 이상 1%로 나포해 함대에 넣거나 30% 값에 팔아요. 나포 실패해도 항복은 승리로 계산해요. 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리.`;
 function abort(){boardSoundStop();if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}
-window.JVNAV={_viewGeometry:{projected,unprojected,flat,hexAngle,visualHeading,px,pxToHex,bounds:BOARD_BOUNDS,baseBounds:BASE_BOUNDS,cols:COLS,rows:ROWS,offToAx,inMap,navigable,coastArena,seaTile,arenaDepth,arenaGeo,depthBand,stepCost,viewport:()=>({W,H,hs,ox,oy,mapZ,mapX,mapY,mapMinZ,mapBot,mapYaw}),screenToHex:(x,y)=>pxToHex((x-mapX)/mapZ,(y-mapY)/mapZ),hexToScreen:(q,r)=>{const [x,y]=px(q,r);return [x*mapZ+mapX,y*mapZ+mapY]},navalSprite,arcOf,inBow},captureFleetTier,captureChance,layoutEditable:()=>!!(B&&B.phase==='p'&&!B.over&&!B.board&&!busy&&!B.auto&&!B.apRun&&!B.lskSelect&&!B.lskRun),unitSet,start,abort,quickSea,seaSkipPreview,seaRiskHTML,skipLock,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_ai:(e)=>aiTurn(e),info:()=>info(),fcOf,fcMax,FOC,FOC_SUP,ysPm,lskList,_lskAuto:()=>lskAuto(),skipPop,skipGo,skipEst,skipOpen,SKIP,tacPop,tacAtk,tacUse,bdAdv,bdRisk,BD_AI,_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
+window.JVNAV={presentationClock:{now:playNow,rate:()=>playRate},_viewGeometry:{projected,unprojected,flat,hexAngle,visualHeading,px,pxToHex,bounds:BOARD_BOUNDS,baseBounds:BASE_BOUNDS,cols:COLS,rows:ROWS,offToAx,inMap,navigable,coastArena,seaTile,arenaDepth,arenaGeo,depthBand,stepCost,viewport:()=>({W,H,hs,ox,oy,mapZ,mapX,mapY,mapMinZ,mapBot,mapYaw}),screenToHex:(x,y)=>pxToHex((x-mapX)/mapZ,(y-mapY)/mapZ),hexToScreen:(q,r)=>{const [x,y]=px(q,r);return [x*mapZ+mapX,y*mapZ+mapY]},navalSprite,arcOf,inBow},captureFleetTier,captureChance,layoutEditable:()=>!!(B&&B.phase==='p'&&!B.over&&!B.board&&!busy&&!B.auto&&!B.apRun&&!B.lskSelect&&!B.lskRun),unitSet,start,abort,quickSea,seaSkipPreview,seaRiskHTML,skipLock,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_ai:(e)=>aiTurn(e),info:()=>info(),fcOf,fcMax,FOC,FOC_SUP,ysPm,lskList,_lskAuto:()=>lskAuto(),skipPop,skipGo,skipEst,skipOpen,SKIP,tacPop,tacAtk,tacUse,bdAdv,bdRisk,BD_AI,_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
 })();

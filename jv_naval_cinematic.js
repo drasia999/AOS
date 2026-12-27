@@ -35,5 +35,5 @@ function makeView(){let panel,canvas,ctx,caption,skip,previousFocus;const W=960,
  return{show,hide,draw};
 }
 const exports={sideTo,isBroadside,portPlan,createController};if(typeof module==='object'&&module.exports){module.exports=exports;return;}if(!root?.document)return;
-root.JVNAVCINEMA=createController({frame:(...a)=>root.JVSHIP3D?.broadside?.(...a),now:()=>performance.now(),request:requestAnimationFrame,cancel:cancelAnimationFrame,view:makeView(),reduced:()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});
+root.JVNAVCINEMA=createController({frame:(...a)=>root.JVSHIP3D?.broadside?.(...a),now:()=>root.JVNAV?.presentationClock?.now()??performance.now(),request:requestAnimationFrame,cancel:cancelAnimationFrame,view:makeView(),reduced:()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});
 })(typeof window!=='undefined'?window:null);

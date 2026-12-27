@@ -471,7 +471,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.92 · 2026-12-28</div>
+<div id="ver">v0.40.93 · 2026-12-28</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -3000,7 +3000,7 @@ function portPrepHTML(days){
 }
 function portQuickHTML(close,badges){
  const v=$('ver')?.textContent||'';
- return `<div class="port-quick" role="group" aria-label="항구 빠른 메뉴"><button class="btn sm" data-char="1">인물</button><button class="btn sm" data-fleetmanage="1">내 함대</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">항해일지</button><details class="port-more"><summary class="btn sm">더보기</summary><div class="port-more-pop"><div class="port-badges" aria-label="항구 정보">${badges}</div><div class="port-more-row"><button class="btn sm" data-legend-settings="1">필살기 순서</button><button class="btn sm" data-help="1">도움말</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기" aria-label="전체화면 켜기·끄기">전체화면</button><button class="btn sm" data-game-refresh="1">새 버전 불러오기</button><button class="btn sm" data-game-exit="1">게임 종료</button></div><small>${v}</small></div></details>${!window.JVTUT?.guiding?.()?'<button class="btn sm pclose port-scenic-toggle" data-tab="scenic" title="항구 전경 보기 · 화면을 누르면 메뉴로 돌아와요" aria-label="항구 전경 보기">전경</button>':close?'<button class="btn sm pclose" data-tab="view" title="항구 전경 보기" aria-label="항구 전경 보기">전경</button>':''}</div>`;
+ return `<div class="port-quick" role="group" aria-label="항구 빠른 메뉴"><button class="btn sm" data-char="1">인물</button><button class="btn sm" data-fleetmanage="1">내 함대</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">항해일지</button><button class="btn sm" type="button" data-port-admin="1" title="현재 항구 관리자 메뉴" aria-label="현재 항구 관리자 메뉴">관리자${admin?' · 켬':''}</button><details class="port-more"><summary class="btn sm">더보기</summary><div class="port-more-pop"><div class="port-badges" aria-label="항구 정보">${badges}</div><div class="port-more-row"><button class="btn sm" data-legend-settings="1">필살기 순서</button><button class="btn sm" data-help="1">도움말</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기" aria-label="전체화면 켜기·끄기">전체화면</button><button class="btn sm" data-game-refresh="1">새 버전 불러오기</button><button class="btn sm" data-game-exit="1">게임 종료</button></div><small>${v}</small></div></details>${!window.JVTUT?.guiding?.()?'<button class="btn sm pclose port-scenic-toggle" data-tab="scenic" title="항구 전경 보기 · 화면을 누르면 메뉴로 돌아와요" aria-label="항구 전경 보기">전경</button>':close?'<button class="btn sm pclose" data-tab="view" title="항구 전경 보기" aria-label="항구 전경 보기">전경</button>':''}</div>`;
 }
 function portHeaderHTML(p,view=false){
  const region=REG[p.region].ko,nation=natOf(p),story=window.JVSAGA?.chip?.()||'';
@@ -3099,7 +3099,7 @@ function arrowOf(from){const n=['북','북동','동','남동','남','남서','�
 let windR=null;function monthTable(rid){let h='<p style="font-size:13px;margin-bottom:2px">달마다 바람 (화살표 = 바람이 부는 쪽, ⚠ = 폭풍 철)</p><div class="row" style="gap:2px">';
  for(let m=1;m<=12;m++){let day=0;for(;day<400;day++){if(dateOf(day).m===m)break;}day+=10;const w=windAt(rid,day);h+=`<div style="border:1px solid var(--ink);border-radius:3px;width:42px;text-align:center;font-size:12px;background:${w.calm?'#e8e0cc':'#f7efd9'}">${m}월<br><span title="${w.note}" style="display:inline-block;font-size:${10+w.str*8}px;transform:rotate(${w.to}deg)">⬆</span>${w.storm?'⚠':''}</div>`;}
  return h+'</div>';}
-$('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data-char],[data-post]');if(!t)return;if(t.dataset.gameRefresh)return gameRefreshAsk();if(!S){/* v0.12.2 타이틀에서 연 설정·불러오기: 게임 전이라 S 없음 */if(t.id==='bTitle')toTitle();else if(t.dataset.slot&&!t.classList.contains('dis')){if(load(t.dataset.slot,null,{resumeAuto:t.dataset.autoResume==='1'}))toast('불러왔어요');}return;}if(t.dataset.gameExit)return gameExitAsk();const p=S.inPort!=null?PORTS[S.inPort]:null;const ship=FS();
+$('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data-char],[data-post]');if(!t)return;if(t.dataset.gameRefresh)return gameRefreshAsk();if(!S){/* v0.12.2 타이틀에서 연 설정·불러오기: 게임 전이라 S 없음 */if(t.id==='bTitle')toTitle();else if(t.dataset.slot&&!t.classList.contains('dis')){if(load(t.dataset.slot,null,{resumeAuto:t.dataset.autoResume==='1'}))toast('불러왔어요');}return;}if(t.dataset.gameExit)return gameExitAsk();if(t.dataset.portAdmin)return admPortEditor(t);const p=S.inPort!=null?PORTS[S.inPort]:null;const ship=FS();
  if(t.dataset.sigtrade&&p&&curTab==='market'){if(JVSIG.armTrade(S)){autosave();portUI('market');}return;}
  if(t.dataset.crewMax!=null&&p){const input=$('panelIn').querySelector(`[data-crew-n="${+t.dataset.crewMax}"]`);if(input){input.value=input.max;crewQuoteRow(input,p);}return;}
  if(t.dataset.crewHire!=null)return crewHire(+t.dataset.crewHire,p);
@@ -4736,30 +4736,93 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-admship]')
 $('aFB').onclick=()=>{if(S){addFB(250,'관리자');npcs._t=-1;}};
 // J 12-20 (10차): 관리자 항구 관리 — 정박한 항구 투자 단계를 돈 없이 바로 정하기 · 항구로 바로 가기. 관리자 창에서만 열림(일반 모드 영향 없음)
 function admPortBusy(){if(window.JVNAV&&JVNAV.B&&!JVNAV.B.over)return '해전 중에는 쓸 수 없어요';if(window.JVDUEL&&JVDUEL.D)return '1대1 중에는 쓸 수 없어요';if((window.JVSTORY&&JVSTORY.running)||(window._scnP>0)||portEvents.live||document.querySelector('#story.on,#duel.on,#navw.on,#jvsum'))return '이야기·사건이 끝난 뒤에 쓸 수 있어요';if(window.JVTUT&&JVTUT.guiding&&JVTUT.guiding())return '튜토리얼 안내 중에는 쓸 수 없어요';return '';}
-function admInvRow(p,k,nm,ico){const v=invOf(p)[k],l=invLv(v);let b='';for(let i=0;i<=INV_TH.length;i++)b+=`<button class="btn sm${i===l?' on':''}" data-admiv="${k}:${i}" title="${i?NY(INV_TH[i-1]):'0냥'}">${i}단계</button>`;return `<div class="admiv"><b>${ico} ${nm}</b> <small data-adm-inv-level>지금 ${l}단계 · ${NY(v)}</small><div class="row">${b}</div></div>`;}
+// Local admin test edit only; normal investment has no new cap.
+// Existing legitimate amounts over 1e9 may remain or be reduced, never silently truncated.
+const ADM_INV_MAX=1000000000;
+function admInvSnapshot(q,owner=S){
+ if(!owner||!q||q.kind==='find'||!Number.isInteger(q.i)||owner.inPort!==q.i||PORTS[q.i]!==q)return null;
+ const r=owner.inv?.[q.ko]||{},v=Object.fromEntries(INV_K.map(([k])=>[k,r[k]??0]));
+ return Object.values(v).every(n=>Number.isSafeInteger(n)&&n>=0)?v:null;
+}
+function admInvContext(owner,q,old=null,needAdmin=true){
+ if(!owner||!q||S!==owner||owner.inPort!==q.i||PORTS[owner.inPort]!==q||q.kind==='find')return '정박 항구 또는 현재 게임이 바뀌었어요. 다시 열어 주세요.';
+ if(needAdmin&&!admin)return '관리자 모드를 먼저 켜 주세요.';
+ const why=admPortBusy();if(why)return why;
+ const v=admInvSnapshot(q,owner);if(!v)return '기존 투자 값이 올바르지 않아 자동으로 변경하지 않아요.';
+ if(old&&INV_K.some(([k])=>v[k]!==old[k]))return '투자치가 다른 곳에서 바뀌었어요. 다시 열어 주세요.';
+ return '';
+}
+function admInvParse(input,old){
+ const out={};if(!input||!old)return null;
+ for(const [k] of INV_K){const raw=input[k],v=typeof raw==='string'&&/^\d+$/.test(raw.trim())?Number(raw.trim()):NaN;
+ if(!Number.isSafeInteger(v)||v<0||v>Math.max(ADM_INV_MAX,old[k]))return null;out[k]=v;}
+ return out;
+}
+function admInvYardPreview(p,ship){const b=yardBase(p),l=invLv(ship);return b?Math.min(5,b+(l>=4?2:l>=2?1:0)+(S&&window.JVCOURT?JVCOURT.yardAdd(p):0)):0;}
+function admInvCommit(owner,q,old,input){
+ const why=admInvContext(owner,q,old);if(why)return{ok:false,why};
+ const v=admInvParse(input,old);if(!v)return{ok:false,why:'0 이상의 정수와 표시된 최대값을 입력해 주세요.'};
+ if(INV_K.every(([k])=>old[k]===v[k]))return{ok:false,why:'변경한 값이 없어요.'};
+ const previous=owner.inv,had=Object.prototype.hasOwnProperty.call(owner,'inv');
+ owner.inv={...(previous||{}),[q.ko]:{...(previous?.[q.ko]||{}),...v}};
+ if(!autosave()){if(had)owner.inv=previous;else delete owner.inv;return{ok:false,why:'자동 저장에 실패하여 투자치 변경을 취소했어요.'};}
+ return{ok:true,v};
+}
+function admPortEditor(trigger){
+ const owner=S,q=owner?.inPort==null?null:PORTS[owner.inPort];
+ const why=admInvContext(owner,q,null,false);if(why)return toast(why);
+ document.querySelector('.adm-port-editor')?.remove();const old=admInvSnapshot(q,owner);
+ const d=document.createElement('dialog');d.className='adm-port-editor';d.setAttribute('aria-label','현재 항구 관리자 설정');
+ const close=()=>{if(d.open)d.close();d.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});};d.addEventListener('cancel',e=>{e.preventDefault();close();});
+ const fail=m=>{const x=d.querySelector('[data-adm-err]');if(x)x.textContent=m;};
+ const btn=(act,name,cl='')=>'<button type="button" class="btn '+cl+'" data-ae="'+act+'">'+name+'</button>';
+ let pending=null;
+ const valid=()=>admInvContext(owner,q,old,false);
+ const activation=()=>{d.innerHTML='<h3>관리자 모드</h3><p>현재 게임에서 테스트용 관리자 기능을 사용합니다. 변경 사항은 저장될 수 있습니다. 켜시겠어요?</p><p data-adm-err role="status"></p><div class="row">'+btn('activate','관리자 켜기','main')+btn('close','취소')+'</div>';};
+ function form(values=old){
+  pending=null;let rows='';
+  for(const [k,nm,ico] of INV_K){
+   const max=Math.max(ADM_INV_MAX,old[k]),presets=[0,...INV_TH].map((v,i)=>[v,i+'단계']).concat([[0,'최소'],[max,'최대']]).map(([v,txt])=>'<button type="button" class="btn sm" data-ae-key="'+k+'" data-ae-set="'+v+'">'+txt+'</button>').join('');
+   rows+='<section><label>'+ico+' '+nm+' <small>현재 '+invLv(old[k])+'단계 · '+NY(old[k])+'</small><input data-ae-value="'+k+'" aria-label="'+nm+' 투자치" inputmode="numeric" pattern="[0-9]*" maxlength="16" type="text" autocomplete="off" value="'+values[k]+'"></label><small data-ae-preview="'+k+'"></small><div class="row ae-presets">'+presets+'</div><small>최대 '+NY(max)+'</small></section>';
+  }
+  d.innerHTML='<h3>⚓ '+plainPortText(q.ko)+' · 관리자</h3><p><small>상업·공업·조선 투자치를 직접 설정합니다. 골드·월별 투자 기록·시간은 바뀌지 않습니다.</small></p><div class="adm-editor-rows">'+rows+'</div><p data-ae-yard></p><p data-adm-err role="status"></p><div class="row ae-actions">'+btn('review','적용 검토','main')+btn('menu','기존 관리자 메뉴')+btn('close','닫기')+'</div>';
+  preview();
+ }
+ function read(){return Object.fromEntries(INV_K.map(([k])=>[k,d.querySelector('[data-ae-value="'+k+'"]')?.value]));}
+ function preview(){const v=admInvParse(read(),old);for(const [k] of INV_K){const x=d.querySelector('[data-ae-preview="'+k+'"]');if(x)x.textContent=v?'설정 후 '+invLv(v[k])+'단계 · '+NY(v[k]):'올바른 정수를 입력하세요';}const y=d.querySelector('[data-ae-yard]');if(y)y.textContent=v?'조선소 등급 '+admInvYardPreview(q,old.ship)+' → '+admInvYardPreview(q,v.ship):'조선소 등급 미리보기 불가';}
+ d.addEventListener('input',preview);
+ d.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ae==='close')return close();
+  const error=valid();if(error)return fail(error);
+  if(t.dataset.ae==='activate'){admin=true;if(trigger?.hasAttribute('data-port-admin'))trigger.textContent='관리자 · 켬';return form();}
+  if(!admin)return fail('관리자 모드를 먼저 켜 주세요.');
+  if(t.dataset.ae==='menu'){close();document.querySelector('.admlist')?.remove();$('adm').classList.add('on');return;}
+  if(t.dataset.aeKey){const i=d.querySelector('[data-ae-value="'+t.dataset.aeKey+'"]');if(i){i.value=t.dataset.aeSet;preview();}return;}
+  if(t.dataset.ae==='review'){const v=admInvParse(read(),old);if(!v)return fail('0 이상의 정수와 표시된 최대값을 확인해 주세요.');if(INV_K.every(([k])=>old[k]===v[k]))return fail('변경한 값이 없어요.');pending=v;
+    d.innerHTML='<h3>'+plainPortText(q.ko)+' 투자치 변경 확인</h3>'+INV_K.map(([k,nm])=>'<p><b>'+nm+'</b> '+NY(old[k])+' ('+invLv(old[k])+'단계) → '+NY(v[k])+' ('+invLv(v[k])+'단계)</p>').join('')+'<p>조선소 '+admInvYardPreview(q,old.ship)+' → '+admInvYardPreview(q,v.ship)+'등급</p><p>현재 게임에 즉시 적용하고 자동 저장합니다.</p><p data-adm-err role="status"></p><div class="row">'+btn('apply','확정 적용','main')+btn('back','돌아가기')+btn('close','취소')+'</div>';return;}
+  if(t.dataset.ae==='back'&&pending)return form(pending);
+  if(t.dataset.ae==='apply'&&pending){const r=admInvCommit(owner,q,old,Object.fromEntries(INV_K.map(([k])=>[k,String(pending[k])])));if(!r.ok)return fail(r.why);close();if($('panel').classList.contains('on')&&$('panel').classList.contains('port'))portUI(curTab);const grade=document.querySelector('.admportmap [data-adm-yard-grade]');if(grade)grade.textContent=yardGrade(q);updHud();toast('⚓ '+q.ko+' 투자치를 변경하고 자동 저장했어요.');}
+ });
+ document.body.append(d);if(admin){$('adm').classList.remove('on');form();}else activation();d.showModal();
+}
 function admPort(view={z:1,cx:WW/2,cy:WH/2}){if(!admin)return;if(!S)return toast('게임을 시작한 뒤에 쓸 수 있어요');$('adm').classList.remove('on');document.querySelector('.admlist')?.remove();
- const p=S.inPort!=null?PORTS[S.inPort]:null;let h=`<b>🏯 항구 관리 (관리자)</b>`;
- const invHtml=p?`<details class="admpd"><summary>⚓ ${p.ko} 투자 설정 · 조선소 등급 <span data-adm-yard-grade>${yardGrade(p)}</span></summary>${INV_K.map(x=>admInvRow(p,x[0],x[1],x[2])).join('')}</details>`:'<small>정박한 항구에서 투자 단계를 정할 수 있어요.</small>';
+ const owner=S,p=S.inPort!=null?PORTS[S.inPort]:null;let h=`<b>🏯 항구 관리 (관리자)</b>`;
+ const invHtml=p&&p.kind!=='find'?`<p>⚓ ${p.ko} · 조선소 등급 <span data-adm-yard-grade>${yardGrade(p)}</span> <button class="btn sm main" data-adm-local-invest>항구 투자치 설정</button></p>`:'<small>정박한 항구에서 투자치를 정할 수 있어요.</small>';
  h+=`<p style="margin:4px 0">모든 해역과 항구가 보여요. 해역을 누르거나 확대해서 항구를 고르세요.</p>
  <canvas id="adm-wcv" aria-label="관리자 세계지도" style="width:min(100%,154svh);height:auto;display:block;margin:auto;border:1px solid var(--ink);border-radius:4px"></canvas>
  <div class="row" style="gap:5px;flex-wrap:wrap;margin:6px 0"><button class="btn sm" data-admzoom="in" aria-label="지도 확대">＋</button><button class="btn sm" data-admzoom="out" aria-label="지도 축소">－</button><button class="btn sm" data-admzoom="all">전체 지도</button><span data-admmap-name aria-live="polite">지도에서 항구 선택</span><button class="btn sm main" data-admportgo disabled>바로 입항</button></div>${invHtml}`;
  document.body.insertAdjacentHTML('beforeend',`<div class="awask admlist admportmap" role="dialog" aria-modal="true" aria-label="관리자 항구 관리"><div class="pcard" style="max-width:min(980px,94vw);max-height:86vh;overflow:auto">${h}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-admx="1">닫기</button></div></div></div>`);
  const w=document.querySelector('.admlist'),c=w.querySelector('#adm-wcv');c._view=view;if(PORTS[view.port])admMapSelect(c,PORTS[view.port]);else drawWorld(c);
- w.addEventListener('click',e=>{const t=e.target.closest('[data-admiv],[data-admzoom],[data-admportgo],[data-admx]');if(!t)return;
+ w.addEventListener('click',e=>{const t=e.target.closest('[data-adm-local-invest],[data-admzoom],[data-admportgo],[data-admx]');if(!t)return;
   if(t.hasAttribute('data-admportgo')){if(Number.isInteger(view.port))admMapTravel(view.port);return;}
   if(t.dataset.admzoom){if(t.dataset.admzoom==='all'){Object.assign(view,{z:1,cx:WW/2,cy:WH/2});drawWorld(c);}else wvZoom(t.dataset.admzoom==='in'?1.35:1/1.35,null,null,c);return;}
   if(t.dataset.admx){w.remove();return;}
-  if(t.dataset.admiv){const q=S.inPort!=null?PORTS[S.inPort]:null;if(!q)return;const [k,l]=t.dataset.admiv.split(':');if(!S.inv)S.inv={};const o=S.inv[q.ko]=S.inv[q.ko]||{com:0,ind:0,ship:0};const v0=o[k],l0=invLv(v0),v1=+l?INV_TH[+l-1]:0;o[k]=v1;const nm=INV_K.find(x=>x[0]===k)[1];
-   toast(`🏯 ${q.ko} ${nm}: ${l0}단계(${NY(v0)}) → ${invLv(v1)}단계(${NY(v1)})`);
-   const row=t.closest('.admiv');row.querySelector('[data-adm-inv-level]').textContent=`지금 ${invLv(v1)}단계 · ${NY(v1)}`;
-   for(const btn of row.querySelectorAll('[data-admiv]'))btn.classList.toggle('on',btn===t);
-   w.querySelector('[data-adm-yard-grade]').textContent=yardGrade(q);
-   if($('panel').classList.contains('on'))portUI(curTab);return;}});}
+  if(t.hasAttribute('data-adm-local-invest')){const why=admInvContext(owner,p,null);if(why)return toast(why);admPortEditor(t);}});}
 function admMapSelect(c,p){if(!c?._view||p.kind==='find')return;const w=c.closest('.admportmap');if(!w)return;c._view.port=p.i;w.querySelector('[data-admmap-name]').textContent='⚓ '+p.ko;w.querySelector('[data-admportgo]').disabled=false;drawWorld(c);}
 function admMapTravel(pi){if(!admin||!S)return;const why=admPortBusy();if(why)return toast(why);admTeleport(pi);}
 function admTeleport(pi){const q=PORTS[pi];if(!q||q.kind==='find')return;document.querySelector('.admlist')?.remove();cancelChart();amWaiting=null;path=null;target=null;S.auto=null;S.out=null;pursue=null;S.spd=0;sailMode=false;
  S.inPort=null;toDock(q);startSea();enterPort(pi,false,true);toast(`🧭 관리자: ${q.ko}에 바로 들어왔어요`,2200);}
-{const c=document.createElement('style');c.textContent='.admiv{margin:5px 0}.admiv .row{gap:3px;flex-wrap:wrap;margin-top:2px}.admlist .btn.on{background:#1f6a3a;color:#fff}.admtp{margin:4px 0;line-height:2}.admtp small{display:inline-block;min-width:120px;font-weight:700}';document.head.appendChild(c);}
+{const c=document.createElement('style');c.textContent='.adm-port-editor{background:#eee0bb;color:#2e2417;border:2px solid #6b5032;border-radius:8px;padding:14px;width:min(540px,94vw);max-height:88dvh;overflow:auto;box-sizing:border-box}.adm-port-editor::backdrop{background:#0009}.adm-port-editor h3{margin:0 0 8px}.adm-editor-rows{display:grid;gap:8px}.adm-editor-rows section{border-bottom:1px solid #ac9875;padding-bottom:8px}.adm-editor-rows label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:bold}.adm-editor-rows input{width:100%;font-size:16px;min-height:42px;box-sizing:border-box;background:#fff9e8;border:1px solid #806d50;padding:6px;color:#2e2417}.ae-presets,.ae-actions{display:flex;gap:4px;flex-wrap:wrap}.adm-port-editor .btn{min-height:40px}.adm-port-editor [data-adm-err]{color:#8e221b}.admiv{margin:5px 0}.admiv .row{gap:3px;flex-wrap:wrap;margin-top:2px}.admlist .btn.on{background:#1f6a3a;color:#fff}.admtp{margin:4px 0;line-height:2}.admtp small{display:inline-block;min-width:120px;font-weight:700}';document.head.appendChild(c);}
 $('aPort').onclick=()=>admPort();
 $('aVoyageFree').onclick=()=>{
  if(!admin)return;adminFreeVoyage=!adminFreeVoyage;
@@ -4790,7 +4853,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,oceanElapsed,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},get npcRegion(){return npcR},seaFleetVisible,seaRegionContains:inBox,chartHullSize,GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,beginItinerary,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,supBill,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,presentationHeading,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=11"></script><script src="jv_signature.js?v=8"></script><script src="jv_character3d_bootstrap.js?v=1"></script><script src="jv_duel.js?v=48"></script><script src="jv_ship3d_bootstrap.js?v=6"></script><script src="jv_coast_vector.js?v=1"></script><script src="jv_naval_depth.js?v=1"></script><script src="jv_naval_cinematic.js?v=3"></script><script src="jv_naval.js?v=107"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=11"></script><script src="jv_signature.js?v=8"></script><script src="jv_character3d_bootstrap.js?v=1"></script><script src="jv_duel.js?v=48"></script><script src="jv_ship3d_bootstrap.js?v=6"></script><script src="jv_coast_vector.js?v=1"></script><script src="jv_naval_depth.js?v=1"></script><script src="jv_naval_cinematic.js?v=4"></script><script src="jv_naval.js?v=108"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=34"></script><script src="jv_char.js?v=29"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=2"></script><script src="jv_skill.js?v=11"></script>
 <script src="jv_story.js?v=46"></script><script src="jv_quest.js?v=23"></script><script src="jv_items.js?v=29"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=282"></script><script src="jv_market_keep.js?v=2"></script><script src="jv_trade_routes.js?v=4"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=13"></script><script src="jv_comp.js?v=34"></script><script src="jv_post.js?v=30"></script><script src="jv_dismiss.js?v=1"></script>

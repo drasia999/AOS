@@ -1,1 +1,1 @@
-v0.40.92 (Three additional sail models) 2026-12-28
+v0.40.93 (Port admin and naval playback speed) 2026-12-28
