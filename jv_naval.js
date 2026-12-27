@@ -1194,7 +1194,7 @@ function boardSoundFrame(bd,G,el,people){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)boardSoundStop();});
 window.addEventListener('pagehide',boardSoundStop);
 
-function bdGeom(){const w=Math.min(W*.9,H*1.7),h=Math.min(H*.66,w*.5),x0=(W-w)/2,y0=(H-h)/2-H*.03;return {w,h,x0,y0};}
+function bdGeom(){const custom=window.JVHUDLAYOUT?.boardRect?.(W,H);if(custom)return custom;const w=Math.min(W*.9,H*1.7),h=Math.min(H*.66,w*.5),x0=(W-w)/2,y0=(H-h)/2-H*.03;return {w,h,x0,y0};}
 const boardEase=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k);};
 function boardVisual(bd,pp,ep){
  const pn=Math.max(0,bd.p.crew),en=Math.max(0,bd.e.crew);

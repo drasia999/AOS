@@ -16,3 +16,18 @@
 .jv-layout-grip{position:absolute;right:0;bottom:0;width:30px;height:30px;display:grid;place-items:center;border-radius:5px 0 0 0;background:#a4e0f5;color:#153745;font:bold 20px sans-serif;cursor:nwse-resize;touch-action:none}
 .jv-layout-mark.selected .jv-layout-grip,.jv-layout-mark.selected .jv-layout-name{background:#ffc96b}
 @media(max-width:480px){.jv-layout-bar{gap:4px;padding:5px}.jv-layout-bar small{font-size:10px}.jv-layout-grip{width:34px;height:34px}#jv-layout-open{min-height:40px;padding:4px 5px}}
+/* Keep the editor launcher independent of every movable panel. */
+#jv-layout-open.float{top:max(5px,env(safe-area-inset-top));bottom:auto;left:auto;right:max(5px,env(safe-area-inset-right));transform:none;min-width:44px;min-height:40px}
+#jv-layout-open.float span{display:none}
+.jv-layout-bar{top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100vw - 12px);max-height:42dvh;overflow:auto}
+.jv-layout-actions{flex-wrap:wrap;justify-content:center}
+.jv-layout-pick{max-width:100%;min-height:34px;font:700 12px system-ui;background:#f4e8c9;color:#24382b;border:1px solid #c7a469;border-radius:5px;padding:3px 6px}
+#panel.port .pbody.jv-layout-custom,#panel.port .port-stage-feed.jv-layout-custom{background:#f5ebd6ee;border:1px solid #ab956f;border-radius:8px;position:relative;z-index:3}
+#panel.port .prail.jv-layout-custom,#panel.port .pfoot.jv-layout-custom,#panel.port .pmb.jv-layout-custom,#panel.port .port-quick.jv-layout-custom{position:relative;z-index:6}
+@media(max-width:480px){.jv-layout-bar small{width:100%;text-align:center}.jv-layout-bar b{font-size:12px}.jv-layout-actions button{min-height:40px;padding:3px 5px}}
+#jv-layout-open.float{top:50%;transform:translateY(-50%)}
+@media(min-width:800px){#jv-layout-open.float span{display:inline;max-width:44px;font-size:10px}}
+.jv-layout-bar.bottom{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+.jv-layout-board-preview{position:fixed;box-sizing:border-box;background:#273e4bcc;border:2px solid #d6b673;color:#ffe8b8;font:700 14px system-ui;display:grid;place-items:center;pointer-events:none;z-index:0;visibility:hidden}
+.jv-layout-mark.virtual:not(.selected){display:none;pointer-events:none}
+body.jv-sail3d-active:has(#sail-navigation-hud.jv-layout-custom) #sail-depth-tools,body.jv-sail3d-active #sail-depth-tools.jv-layout-custom{max-width:calc(100vw - 16px)!important}
