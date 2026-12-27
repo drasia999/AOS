@@ -59,6 +59,18 @@ for(const [id,[title,list]] of Object.entries(open)){
  const departure=painted(inserts[id][1],'shared_departure');
  open[id]=[title,[list[0],inserts[id][0],list[1],departure,opening]];
 }
+// Akane alone: everyday life before the inciting incident. Port backgrounds use the actual atlas slice at runtime.
+const akaneRoom='quarters/jv_bg_quarters_japan.webp',akaneHarbor='town/jv_bg_tavern_japan.webp';
+const akanePort=(caption,face='',seconds=6,point='50% 50%',zoom=1)=>({...photo(akaneHarbor,caption,face,seconds,point,zoom),port:'akamagaseki'});
+open.akane=['아침 물때',[
+ akanePort('세토내해. 아침 물때가 바뀌면, 크고 작은 배가 나루에 모인다.','',6),
+ photo(akaneRoom,'나루가 보이는 작은 방. 아카네는 낡은 밧줄을 손질하고 있다.','akane',6,'44% 57%',1.14),
+ photo(akaneRoom,'오스즈는 식사 그릇을 세 개 놓는다. 오늘도 세 사람이 아침을 함께 먹는다.','osuzu',7,'68% 68%',1.16),
+ akanePort('쿠로베는 배를 몰아 주던 시절처럼 날마다 물때와 날씨를 살핀다.','kurobe',7,'72% 70%',1.14),
+ akanePort('젊은 어부가 무거운 바구니를 내려놓는다. 아카네는 일하러 나선다.','akane',6,'35% 73%',1.16),
+ photo(akaneRoom,'아침 일을 마치면, 세 사람이 다시 이 방에 모일 것이다.','',6,'31% 61%',1.16),
+ akanePort('1432년 봄, 아카마가세키. 아마노 아카네, 스물셋.','akane',6)
+]];
 const cross={
  haeram:['종이에는 없는 물길','해람은 자기 해도를 내려놓고 현지 배잡이가 물 위에 내민 줄을 살폈다. “두 길을 나란히 그립시다.”','해람은 물길 옆에, 그 길을 알려 준 사람의 이름을 남겼다.'],
  akane:['붉은 돛은 누구를 지키는가','아카네는 찢어진 붉은 천을 손으로 폈다. “이번에는 이 돛이 먼저 피란선 뒤로 갑니다.”','아카네는 닻을 들기 전에 아직 오지 않은 작은 배를 한 번 더 셌다.'],

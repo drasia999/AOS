@@ -23,6 +23,7 @@ const BG={
  sajeongjeon:['town/jv_bg_court_joseon',''],lisbon_court:['town/jv_bg_court_lisbon',''],venice_court:['town/jv_bg_court_venice',''],london_court:['town/jv_bg_court_london',''],gwanghwamun:['ports/jv_port_hanyang','sepia(.2)'],
  gyeonggang:['ports/jv_port_hanyang','brightness(.75) sepia(.35)'],tavern_joseon:['town/jv_bg_tavern_joseon',''],
  ganghwa:['ports/jv_port_ganghwa',''],
+ akane_room:['quarters/jv_bg_quarters_japan',''],akane_port_night:['ports/jv_port_akamagaseki','brightness(.34) saturate(.65) hue-rotate(8deg)'],akane_cabin:['scene/jv_bg_cabin_east','brightness(.7)'],
  amano_ruin:['town/jv_bg_court_japan','brightness(.3) saturate(.4)'],akama_dock:['ports/jv_port_akamagaseki',''],
  ouchi_hall:['town/jv_bg_court_japan',''],sekibune_night:['scene/jv_bg_deck_night',''],tavern_japan:['town/jv_bg_tavern_japan',''],
  hakata:['ports/jv_port_hakata',''],
@@ -212,21 +213,49 @@ sejong_3:{bg:'sajeongjeon',bgm:'court_joseon',s:[
  ['haeram:s','(그 농담이 벌써 궐에 다 퍼졌구나.)'],
  {fx:{join:'yisunji'}}]},
 // ===== 아마노 아카네 =====
-op_akane_1:{bg:'amano_ruin',bgm:'event_sad',s:[
+// 생활 서장: 사건·보상·영입은 원래 장면에서만 처리한다.
+op_akane_life_1:{bg:'akane_room',bgm:'port_japan',s:[
  {title:'서장',sub:'붉은 돛의 여선장 · 1432년 봄, 세토내해'},
+ '아카마가세키 나루 근처, 나무로 지은 작은 방. 물때가 돌아오기 전 이른 아침.',
+ ['osuzu','아가씨, 나루 다녀오실 거면 밥부터 드세요. 어물전 아주머니가 쌀을 조금 주셨어요.'],
+ ['akane','벌써 그물을 펴던데. 나도 늦게 자고만 있을 순 없지.'],
+ ['kurobe','(문밖에서) 늙은이 것도 셌으면 그릇 하나 더 놓아야겠구려.'],
+ ['akane:s','들어와요. 오늘은 물때가 어떻대요?'],
+ ['kurobe','점심 무렵 물이 돌아요. 고바야 매듭은 밤새 풀리지 않았소.'],
+ ['akane','그럼 오전에는 나루 일을 도울게요. 지난번 품삯도 받아야지.'],
+ ['osuzu','어제 주인이 아마노라는 이름을 듣더니 모른 척하던데요.'],
+ ['akane','오늘은 일부터 마칠 거야. 모른 척할 거면 내가 얼굴을 한 번 더 보여 주지.'],
+ ['osuzu','그러니까 빈속으로 가시면 안 된다니까요.'],
+ ['akane:s','네 말이 맞네. 할아버지, 그릇 놓을 자리 좀 비워 줘요.'],
+ '세 사람은 한 방에서 밥을 먹고, 함께 나루로 걸어갔다.']},
+op_akane_life_2:{bg:'akama_dock',bgm:'port_japan',s:[
+ {sfx:'sea_waves'},'나루에서 어부가 바구니를 떨어뜨렸다. 아카네는 젖은 바구니를 받아 들고 맞은편으로 옮겼다.',
+ ['kurobe','오늘은 무리하지 마시오. 허리가 좋은 사람도 밧줄을 한꺼번에 당기면 다쳐요.'],
+ ['akane','할아버지가 나한테 처음 노를 가르칠 때도 그런 소리를 했어요.'],
+ ['kurobe:s','그땐 키가 노보다 작았지. 노를 돌리다 마루까지 밀고 들어갔고.'],
+ ['akane:s','그 이야기는 그만해요. 부두 사람들이 듣겠어요.'],
+ ['osuzu','오라버니께서도 그 얘기 좋아하셨잖아요.'],
+ '세 사람의 웃음이 잠시 멎었다.',
+ ['akane','저 바구니부터 옮겨 놓자. 비가 오기 전에 오늘 받을 품삯을 가져와야 해.'],
+ ['kurobe','아가씨, 오늘이 며칠인지 아십니까.'],
+ ['akane:w','알아요. 비 오기 전에 잠깐 들를 데가 있어요.'],
+ ['osuzu','저도 같이 갈게요.'],
+ '아카네는 고바야를 다시 살피고 오스즈와 함께 걸어갔다.']},
+op_akane_1:{bg:'amano_ruin',bgm:'event_sad',s:[
+ {title:'백 일째 비',sub:'나루에서 돌아가는 길'},
  {sfx:'sea_rain'},'세토내해의 작은 섬. 불에 탄 저택 터에 봄비가 내린다.',
- '석 달 전, 아마노 가문의 당주와 맏아들은 「왜구와 내통했다」는 죄로 목이 잘렸다. 두 머리는 아카마가세키 포구 장대에 사흘 동안 걸려 있었다.',
+ '석 달 전, 아마노 가문의 당주와 맏아들은 「왜구와 내통했다」는 죄로 처형당했다. 그날 이후 아카네가 아는 집은 이 빈터뿐이다.',
  ['akane:w','……아버님, 오라버니. 오늘로 백 일입니다.'],
  '아마노 아카네, 스물셋. 가문에 남은 마지막 사람. 다섯 살에 노를 잡았고 열 살에 칼을 잡았다. 오라버니 하야토는 늘 「바다에선 네가 나보다 낫다」며 웃었다.',
  ['akane:w','(그런 오라버니가 그렇게 죽을 줄은 몰랐다.)'],
  ['osuzu','아가씨…… 또 여기 계셨어요. 비 맞으시면 안 돼요.'],
- '오스즈, 스물. 저택이 불탄 뒤에도 떠나지 않은 단 하나의 하녀.',
- ['osuzu','마을에서 쌀을 조금 얻어 왔어요. 주먹밥 두 개. 하나는 아가씨 거, 하나는 쿠로베 할아버지 거예요.'],
+ '오스즈는 아카네보다 세 살 어렸다. 저택이 불탄 뒤에도 이곳에 함께 남았다.',
+ ['osuzu','아침 먹은 지 한참 됐어요. 남은 밥으로 주먹밥 두 개를 싸 왔어요. 하나는 아가씨 거, 하나는 쿠로베 할아버지 거예요.'],
  {ch:[{t:'「둘 다 할아버지께 드려. 나는 괜찮아.」',r:[['osuzu','안 돼요! 아가씨가 쓰러지면 아마노는 끝이에요.'],['akane:s','……알았어. 반만.']]},
       {t:'「너도 먹어. 셋이 나누자.」',fx:{flag:'osuzu_share'},r:[['osuzu','(눈물이 그렁그렁) ……네.']]},
       {t:'(말없이 주먹밥을 받아 든다)',r:[['osuzu','다 드셔야 해요. 오늘은 영주님 저택에 가셔야 하잖아요.']]}]}]},
 op_akane_2:{bg:'akama_dock',bgm:'port_japan',s:[
- {sfx:'sea_gulls'},'아카마가세키 포구. 아버지의 머리가 걸려 있던 그 장대가 아직 서 있다.',
+ {sfx:'sea_gulls'},'아카마가세키 포구. 아침에 옮긴 바구니가 정리되어 있다. 품삯을 받으러 다시 들른 아카네 앞을 무사들이 막아선다.',
  ['samurai','어이, 아마노의 계집이다. 왜구 집안 딸이 아직도 바다 냄새를 맡고 다니나?'],
  '오우치 가문의 수군 무사 셋. 대낮부터 술 냄새가 난다.',
  ['samurai','배도 없는 선장 아가씨. 차라리 유곽에 가지 그래? 거기선 아마노 이름도 값을 쳐 줄 텐데.'],
@@ -259,6 +288,21 @@ op_akane_3:{bg:'ouchi_hall',bgm:'court_east',s:[
  ['akane:a','……빼앗으라는 말씀이십니까.'],
  ['ouchi','나는 아무 말도 하지 않았다. 너는 오늘 여기 오지도 않았고.'],
  '부채가 다시 펼쳐졌다. 이야기는 끝났다.']},
+op_akane_life_3:{bg:'akane_room',bgm:'event_sad',s:[
+ '해 질 무렵, 아카네가 작은 방으로 돌아왔다. 오스즈는 밥을 덮어 놓고 기다리고 있었다.',
+ ['osuzu','영주님은 뭐라고 하셨어요?'],
+ ['akane','하카타 상단에 아버님 일을 꾸민 장부가 있대.'],
+ ['kurobe','그분이 아가씨에게 부탁할 일이 있다 하셨소?'],
+ ['akane','있어요. 배도 필요하다고 말씀드렸고.'],
+ ['osuzu','아가씨, 저한테는 좋은 말만 하실 필요 없어요.'],
+ ['akane:w','잘못하면 다시 못 돌아올 수도 있어.'],
+ ['kurobe','그럼 먼저 어디에 닿을지 생각합시다. 돌아올 길도 빼놓지 말고.'],
+ ['osuzu','저는 가문 이름이 돌아오는 것보다 아가씨가 먼저 돌아오셨으면 좋겠어요.'],
+ ['akane','나도 네가 계속 여기서 기다리는 걸 원하지 않아. 그래서 바다에 나가는 거야.'],
+ ['osuzu','그러면 말씀해 주세요. 아침처럼 또 세 그릇을 놓을 수 있게.'],
+ ['akane','약속할게. 살아서 돌아올게.'],
+ ['kurobe','그 말은 늙은이한테도 해당되오. 나도 같이 갈 테니.'],
+ '등잔 앞에서 세 사람이 늦게까지 이야기를 나누었다.']},
 op_akane_4:{bg:'sekibune_night',bgm:'event_tense',s:[
  '그믐밤. 달이 없다. 낡은 고바야가 소리 없이 세키부네 옆으로 미끄러진다.',
  ['kurobe','아가씨, 바람이 북쪽으로 돕니다. 반 시진이오.'],
@@ -277,6 +321,18 @@ op_akane_4:{bg:'sekibune_night',bgm:'event_tense',s:[
  ['akane:s','그럼 하카타로 간다. 오늘부터 이 배 돛은 붉은색이야. 아마노의 색.'],
  ['kurobe','출항 전에 식량과 물부터 가득 채우시오. 먼 바다에서 떨어지면 끝이오.'],
  '이제 아카네는 상단의 배를 훔친 사람으로 쫓기게 되었다.']},
+op_akane_life_4:{bg:'akama_dock',bgm:'port_japan',s:[
+ '어둠이 걷히고, 새 배를 매어 둔 나루에 오스즈가 먼저 나와 있었다.',
+ ['osuzu','정말 돌아오셨군요.'],
+ ['akane','돌아왔어. 장부는 아직 못 찾았지만.'],
+ ['kurobe','배가 생긴다고 사람이 늘어나는 건 아니오. 선원도 구해야 하고 내일 먹을 밥도 챙겨야지.'],
+ ['akane','이제 그 비용을 낼 수 있어요. 우선 품삯을 걱정했던 사람들부터 알아볼게요.'],
+ ['osuzu','언제 돌아오실 거예요?'],
+ ['akane','그건 아직 말 못 해. 하카타부터 가 봐야지. 하지만 소식은 보낼게.'],
+ ['osuzu','깃발을 보실 때 이 나루를 기억해 주세요.'],
+ ['akane','그래. 같이 먹던 밥을 잊지는 않을 거야.'],
+ ['kurobe','오늘은 선장님이 준비할 일이 아주 많겠소. 우선 몸부터 쉬시오.'],
+ '아카네는 붉은 천을 바라보고 짐을 실을 자리를 살폈다.']},
 op_akane_5:{bg:'tavern_japan',bgm:'tavern_east',s:[
  '출항 전 마지막 밤. 포구 주막.',
  {sfx:'melee_clash'},'떠돌이 검객 하나가 술값 대신 칼을 뽑아 주인을 겨누고 있다. 그 발치에서 승려 하나가 베인 손님의 팔을 꿰매고 있다.',
@@ -436,11 +492,11 @@ join_hugh:{bg:'bruges',bgm:'port_europe',s:[
  ['hugh','남쪽으로 가는 배에 실렸어요. 그 배에 사람들이 사슬에 묶여 있는 걸 봤어요.'],
  ['graceomalley:a','그 배를 찾으면 네가 먼저 쏴. 대포는 네가 맡아.']]}};
 const OPEN={haeram:['op_haeram_1','op_haeram_2','op_haeram_3','op_haeram_4','op_haeram_5','op_haeram_6'],
- akane:['op_akane_1','op_akane_2','op_akane_3','op_akane_4','op_akane_5'],
+ akane:['op_akane_life_1','op_akane_life_2','op_akane_1','op_akane_2','op_akane_3','op_akane_life_3','op_akane_4','op_akane_life_4','op_akane_5'],
  lin:['op_lin_1','op_lin_2','op_lin_3','op_lin_4']};
 const TITLES={op_haeram_1:'해람 ① 간의대의 밤',op_haeram_2:'해람 ② 마포의 아침',op_haeram_3:'해람 ③ 장영실의 공방',op_haeram_4:'해람 ④ 세종의 명',op_haeram_5:'해람 ⑤ 낡은 총통과 화약',errand_ganghwa:'해람 ⑦ 참성단 심부름',join_hyeonildo:'해람 ⑧ 강화 포구의 송상',op_haeram_6:'해람 ⑥ 경강 나루의 주먹',
  sejong_2:'세종 — 첫 보고(포구 6곳)',sejong_3:'세종 — 이순지를 붙여 주다(포구 15곳)',
- op_akane_1:'아카네 ① 백 일째 비',op_akane_2:'아카네 ② 포구의 장대',op_akane_3:'아카네 ③ 오우치의 명',op_akane_4:'아카네 ④ 그믐밤',op_akane_5:'아카네 ⑤ 칼을 버린 스님',
+ op_akane_life_1:'아카네 ① 작은 방의 아침',op_akane_life_2:'아카네 ② 나루의 사람들',op_akane_1:'아카네 ③ 백 일째 비',op_akane_2:'아카네 ④ 품삯과 포구',op_akane_3:'아카네 ⑤ 오우치의 명',op_akane_life_3:'아카네 ⑥ 돌아오겠다는 말',op_akane_4:'아카네 ⑦ 그믐밤',op_akane_life_4:'아카네 ⑧ 첫 아침의 깃발',op_akane_5:'아카네 ⑨ 칼을 버린 스님',
  op_lin_1:'린 ① 찢긴 돛',op_lin_2:'린 ② 향료 가게',op_lin_3:'린 ③ 시박사 태감',op_lin_4:'린 ④ 부두의 해병',join_afonso:'질 — 늙은 도선사',join_diogo:'질 — 갑판장 디오구',join_beatriz:'질 — 지도 공방의 딸',join_zainab:'콘티 — 아덴의 여상인',join_yusuf:'콘티 — 다우의 칼',join_vijayan:'콘티 — 말라바르의 물길잡이',join_tibbot:'오말리 — 아버지 대의 갑판장',join_maeve:'오말리 — 클루 만의 딸',join_hugh:'오말리 — 대포 공방의 웨일스 사람'};
 // ---------- 그림 고르기 (있는 것 먼저) ----------
 const IMC={};
@@ -496,7 +552,19 @@ let run=null; // {q:[걸음], i, done, typing, full, log:[]}
 function S(){return window.JV&&JV.S;}
 function st(){const s=S();if(!s)return {seen:{},f:{},aff:{}};if(!s.story)s.story={seen:{},f:{},aff:{}};const o=s.story;o.seen=o.seen||{};o.f=o.f||{};o.aff=o.aff||{};return o;}
 /* 장면 순서 (J 12-19): 이야기가 이미 돌고 있거나 해전·1대1 중이면 끝날 때까지 기다렸다가 차례로. 장면 내용은 부른 순간 것으로 고정(_dyn 덮어쓰기 막음) */
-function play(ids,done){ids=[].concat(ids).filter(k=>SC[k]);if(!ids.length){done&&done(null);return;}const scs=ids.map(k=>[k,SC[k]]);const busy=()=>!!run||(window.navOn&&navOn())||(window.duelOn&&duelOn());if(window.sceneWait&&busy())return sceneWait(busy,()=>play0(scs,done,ids));return play0(scs,done,ids);}
+// Akane's revised fresh start is only narrated for the new-start flag. No mutation of SC or old records.
+function sceneForStart(k){
+ const sc=SC[k];if(S()?.hero!=='akane'||!S().akaneStartV||!['op_akane_3','op_akane_4'].includes(k))return sc;
+ const text=x=>typeof x==='string'?x.replace('하카타 상단의 호위 군함 세키부네','하카타 상단이 명에서 마련한 호위 군함 광선').replaceAll('광선가','광선이').replaceAll('세키부네는','광선은').replaceAll('세키부네','광선').replace('4,200냥. 가지고 있던 800냥과 합쳐 5,000냥.','19,200냥. 가지고 있던 800냥과 합쳐 20,000냥.').replace('아버님 배보다 빠르오.','아버님 배보다 튼튼하오.'):x;
+ let steps=sc.s.map(x=>Array.isArray(x)?[x[0],text(x[1])]:text(x));
+ // The old CG visibly shows the Japanese escort. New Guangchuan story uses the port at night and its neutral East-Asian cabin, never the Sekibune art.
+ if(k==='op_akane_4'){
+  steps=steps.flatMap(x=>x?.cg==='akane_seize'?[{bg:'akane_cabin'}]:x?.cgoff?[]:[x]);
+  return {...sc,bg:'akane_port_night',s:steps};
+ }
+ return {...sc,s:steps};
+}
+function play(ids,done){ids=[].concat(ids).filter(k=>SC[k]);if(!ids.length){done&&done(null);return;}const scs=ids.map(k=>[k,sceneForStart(k)]);const busy=()=>!!run||(window.navOn&&navOn())||(window.duelOn&&duelOn());if(window.sceneWait&&busy())return sceneWait(busy,()=>play0(scs,done,ids));return play0(scs,done,ids);}
 function play0(scs,done,ids){try{window.closePops&&closePops();}catch(e){}ui();
  const q=[];for(const [k,sc] of scs){q.push({_sc:k});if(sc.bg)q.push({bg:sc.bg});if(sc.bgm)q.push({bgm:sc.bgm});q.push({_clear:1});q.push(...sc.s);}
  run={q,i:0,done,log:[],L:null,R:null,end:null,ids};el.classList.add('on');el.querySelector('.jvs-bg').style.backgroundImage='';el.querySelector('.jvs-cg').classList.remove('on');setSlot('L',null);setSlot('R',null);
@@ -544,9 +612,11 @@ function skip(){if(!run||el.querySelector('.jvs-ch')||document.getElementById('j
   if(it.bg||it.bgm||it.cg||it.cgoff||it._clear||it.title){if(it.bg&&/^(lisbon|venice|london)_court$/.test(it.bg)&&!it.bgm)try{JV.playBgm('court_europe');}catch(e){}if(it.bg)bgImg(it.bg).then(b=>{const d=el.querySelector('.jvs-bg');d.style.backgroundImage=b?`url(${b.u})`:'';d.style.filter=b?b.f:'';});if(it.bgm)try{JV.playBgm(it.bgm);}catch(e){}if(it.cgoff||it._clear)el.querySelector('.jvs-cg').classList.remove('on');if(it._clear){setSlot('L',null);setSlot('R',null);}continue;}
   if(it.ch){el.querySelector('.jvs-nm').textContent='';el.querySelector('.jvs-tx').textContent='';const sm=sumHtml(run.skp);run.skp=[];if(sm){el.querySelector('.jvs-sum')?.remove();const d=document.createElement('div');d.className='jvs-sum';d.innerHTML=sm;el.appendChild(d);}return step();}}}
 // 건너뛴 이야기 요약 (J 12-19): 건너뛴 대사 중 다음에 꼭 알아야 할 것(항구·숫자·물건·약속·할 일)을 골라 짧게
-function sumHtml(L){if(!L||L.length<2)return '';const ports=(window.JV&&JV.PORTS||[]).map(p=>p.ko.replace(/\(.*\)/,'')).filter(x=>x.length>=2);
+function sumHtml(L){if(!L||L.length<2)return '';const akaneOpening=!!run?.ids?.length&&run.ids.every(k=>k.startsWith('op_akane_'));
+ // The Akane prologue is local to Seto/Hakata. A Korean particle such as '리가' must not look like the distant port Riga.
+ const ports=(window.JV&&JV.PORTS||[]).map(p=>p.ko.replace(/\(.*\)/,'')).filter(x=>x.length>=2&&(!akaneOpening||['아카마가세키','하카타'].includes(x)));
  const KW=/가져|찾아|찾으|모아|가야|가자|가 보|필요|만나|기다리|조심|노리|약속|맡기|넘겨|건져|구해|잡아|쳐야|치러|이겨|겨루|돌아오|보내|사 와|팔아|꼭|반드시|먼저|다음/;
- const sc=L.map(([n,t],i)=>{let v=0;const pm=ports.filter(p=>t.includes(p));v+=pm.length*3;if(/\d/.test(t))v+=2;if(/「[^」]+」/.test(t))v+=1;if(KW.test(t))v+=2;if(n&&n!=='나')v+=.5;if(t.length<8)v-=2;return {i,n,t,v,pm};});
+ const sc=L.map(([n,t],i)=>{let v=0;const pm=ports.filter(p=>t.includes(p));v+=pm.length*3;if(/\d/.test(t))v+=2;if(/「[^」]+」/.test(t))v+=1;if(KW.test(t))v+=2;if(akaneOpening&&/누명|처형|장부|백 일|살아서 돌아|품삯|가문|아버지|오라버니|구할 배|보급/.test(t))v+=2.5;if(n&&n!=='나')v+=.5;if(t.length<8)v-=2;return {i,n,t,v,pm};});
  const top=sc.filter(x=>x.v>=2.5).sort((a,b)=>b.v-a.v).slice(0,4).sort((a,b)=>a.i-b.i);if(top.length<2){const more=sc.filter(x=>!top.includes(x)&&x.t.length>=14).sort((a,b)=>b.t.length-a.t.length).slice(0,2-top.length);top.push(...more);top.sort((a,b)=>a.i-b.i);}if(!top.length)return '';
  const who=[...new Set(L.map(x=>x[0]).filter(n=>n&&n!=='나'))].slice(0,5);const pl=[...new Set(sc.flatMap(x=>x.pm))].slice(0,4);
  const cut=t=>t.length>80?t.slice(0,78)+'…':t;

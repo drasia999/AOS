@@ -471,7 +471,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.81 · 2026-12-27</div>
+<div id="ver">v0.40.83 · 2026-12-27</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -784,7 +784,7 @@ const cap=s=>Math.round((10+s.cargo*12)*(1+(s.capB||0))), crewMax=s=>s.crewLimit
 // 시작 자금 (J 12-16): 시작 이야기와 엮어 약 5천 냥. 앞으로 추가될 주인공도 배경으로 정함 ★ — 몰락·가난 3천~5천(사건으로 채움) · 보통 5천 · 넉넉 7천 · 부유(왕족·대상인) 1만~1만 5천
 const HSTART={
  haeram:{t:'왕명을 받다',pic:'portraits/jv_pt_sejong.webp',l:['경복궁 사정전. 세종이 간의(簡儀)로 잰 별 기록을 펼쳐 보인다.','「배를 타고 나가 바닷길과 포구를 재어 오너라.」','내탕고에서 측량 자금 <b>4,000냥</b>이 나왔다. 모아 둔 녹봉 1,000냥과 합쳐 <b>5,000냥</b>. 경강 나루에는 빠른 협선 한 척이 기다린다.']},
- akane:{t:'붉은 돛을 빼앗다',pic:'portraits/jv_pt_akane.webp',l:['아마노 가문은 왜구라는 누명을 쓰고 무너졌다. 남은 것은 낡은 고바야 한 척뿐.','그믐밤, 아카네는 누명을 씌운 하카타 상단의 호위 군함 <b>세키부네</b>에 몰래 올라 감시꾼을 베고 닻줄을 끊었다.','고바야는 미끼로 불태워 보냈다. 빼앗은 배의 궤짝에는 상단의 은 <b>4,200냥</b>. 가지고 있던 800냥과 합쳐 <b>5,000냥</b>. 이제 쫓기는 몸이다.']},
+ akane:{t:'붉은 돛을 빼앗다',pic:'portraits/jv_pt_akane.webp',l:['아마노 가문은 왜구라는 누명을 쓰고 무너졌다. 남은 것은 낡은 고바야 한 척뿐.','그믐밤, 아카네는 누명을 씌운 하카타 상단이 명에서 마련한 호위 군함 <b>광선</b>에 몰래 올라 감시꾼을 베고 닻줄을 끊었다.','고바야는 미끼로 불태워 보냈다. 빼앗은 배의 궤짝에는 상단의 은 <b>19,200냥</b>. 가지고 있던 800냥과 합쳐 <b>20,000냥</b>. 이제 쫓기는 몸이다.']},
  gileanes:{t:'왕자의 배',pic:'portraits/jv_pt_gileanes.webp',l:['리스본. 엔리케 왕자가 아프리카 서쪽 바다 해도를 펼친다.','「동쪽 끝에서 온 배들이 곶을 돌았다고 한다. 이제 우리가 그 길을 이어라.」','왕자가 내준 탐험 자금 <b>4,000냥</b>에 모아 둔 1,000냥을 더해 <b>5,000냥</b>. 부두에는 세모 돛의 카라벨 한 척이 기다린다.']},
  niccolo:{t:'캘리컷의 베네치아 사람',pic:'portraits/jv_pt_niccolo.webp',l:['캘리컷. 니콜로 데 콘티는 이십 년 가까이 아랍 상인으로 꾸미고 동쪽 바다를 다녔다.','후추와 보석으로 모은 돈 <b>8,000냥</b>. 항구에는 그가 사 둔 다우 한 척이 있다.','이제 고향 베네치아로 돌아갈 때다. 그런데 이 바다에서 사람을 사고파는 배들이 서쪽 금화로 움직인다는 소문이 마음에 걸린다.']},
  graceomalley:{t:'초록 깃발의 갤리',pic:'portraits/jv_pt_graceomalley.webp',l:['런던. 아일랜드 서쪽 바다를 다스리던 오말리 가문의 딸 그레이스가 템스강 부두에 섰다.','아버지의 갤리선과 선원들, 그리고 지난 항해에서 번 <b>4,500냥</b>.','「사람을 사고파는 배가 이 바다에 들어온다면, 그 배는 내 먹이야.」']},
@@ -794,7 +794,7 @@ function heroStart(hid){const e=HSTART[hid];if(!e)return;document.querySelector(
  document.querySelector('.hstart').addEventListener('click',ev=>{if(ev.target.closest('[data-hsok]')){document.querySelector('.hstart').remove();sfx('ui_click');}});}
 const HEROES=[
 {id:'haeram',ko:'서해람',f:'해',sex:'남',age:24,who:'관상감 출신 젊은 항해관',port:'한양(경강)',ship:'hyeopseon',gold:5000,wealth:'보통',good:'탐험·측량',skill:'「간의 측량」 위도를 재서 지도를 넓게 밝힘',nat:'조선',bio:'관상감에서 별의 높이를 재던 젊은 관원. 세종이 그의 계산 솜씨를 눈여겨보고, 남쪽 바다 너머까지 바닷길과 포구를 재어 오라는 왕명을 내렸다. 가진 것은 강리도 사본 한 장과 작은 협선 한 척뿐이다.'},
-{id:'akane',ko:'아마노 아카네',f:'茜',sex:'여',age:23,who:'세토내해 수군 가문의 딸, 가문 마지막 선장',port:'아카마가세키',ship:'sekibune',gold:5000,wealth:'몰락',good:'전투 (백병전·1대1)',skill:'「붉은 돛의 돌격」 백병전 첫 턴 아군 무력↑',nat:'일본',bio:'세토내해 수군 아마노 가문의 딸. 하카타 상단의 모함으로 집안이 해적 누명을 쓰고 무너졌다. 오라버니의 배를 되찾고 아버지의 이름을 씻으려고 붉은 돛을 올린다.'},
+{id:'akane',ko:'아마노 아카네',f:'茜',sex:'여',age:23,who:'세토내해 수군 가문의 딸, 가문 마지막 선장',port:'아카마가세키',ship:'guangchuan',gold:20000,wealth:'몰락',good:'전투 (백병전·1대1)',skill:'「붉은 돛의 돌격」 백병전 첫 턴 아군 무력↑',nat:'일본',bio:'세토내해 수군 아마노 가문의 딸. 하카타 상단의 모함으로 집안이 해적 누명을 쓰고 무너졌다. 오라버니의 배를 되찾고 아버지의 이름을 씻으려고 붉은 돛을 올린다.'},
 {id:'lin',ko:'린 웨이',f:'林',sex:'남',age:28,who:'정화 함대 마지막 원정에 탔던 복건 출신 통역관',port:'천주',ship:'fuchuan',gold:7000,wealth:'넉넉',good:'무역·통역',skill:'「보선의 기억」 명 대항(시박사 항구)에서 사고팔 때 5% 유리',nat:'명',bio:'복건 출신으로 정화 함대의 마지막 원정에서 통역을 맡았다. 원정이 끝나고 바다가 닫히자 몰래 장사를 하며 살아간다. 정화 대인과 함께 본 먼 바다를 다시 열고 싶어 한다.'},
 // v0.12 유럽 주인공(아시아 주인공 이야기에서 만나면 열림, localStorage jv_euro_open) ★ 시작 항구·자금은 Claude가 정함
 {id:'gileanes',euro:1,ko:'질 이아네스',f:'Gil',sex:'남',age:30,who:'포르투갈 엔리케 왕자의 선장, 아프리카 서쪽 바다 탐험가',port:'리스본',ship:'caravel',gold:5000,wealth:'보통',good:'탐험·항해',skill:'「해안을 잰 자」·「바람을 타는 자」 측량 +10%, 항해 속도 +5%',nat:'포르투갈',bio:'엔리케 왕자를 섬기는 선장. 아직 아무도 넘어갔다 돌아오지 못한 보자도르 곶 너머 바다를 넘으라는 명을 받았다. 두려움보다 지도 위 빈칸이 더 궁금한 사람이다.'},
@@ -1366,6 +1366,7 @@ function renderLoadSlots(){
 function portByName(n){return PORTS.find(p=>p.ko===n);}
 function newGame(hid){dayAcc=0;clearRefreshResume();const h=HEROES.find(x=>x.id===hid);currentAutoKey=null;currentAutoExpected=null;lastAutoFailure=-Infinity;const p=portByName(h.port);const sh=SHIP[h.ship];setTiers(hid);
  S={melFixV:1,v:SAVE_VER,skv:2,fbv:1,hero:hid,day:0,sea:p.region,lon:p.lon,lat:p.lat,head:180,gold:h.gold,crew:crewMax(sh),ship:h.ship,food:supMax(sh),water:supMax(sh),cargo:{},open:TIERS[0].slice(),visited:[p.region],seenPorts:[p.i],inPort:p.i,log:[]};
+ if(hid==='akane'){S.akaneStartV=1;S.protOff=0;} // fresh Akane only; existing voyages are not migrated
  const d=p.dock.find(d=>d[0]===p.region);const [lon,lat]=fromGrid(p.region,d[1]+.5,d[2]+.5);S.lon=lon;S.lat=lat;fogNew(p.i);
  const state=S;FS();window.JVPOST?.norm();startSea();enterPort(p.i,true);
  let proceeded=false;
@@ -1854,7 +1855,7 @@ function repairCost(f){const sh=SHIP[f.id];return Math.max(0,Math.ceil((1-(f.hp=
 const FAME=[[0,'무명 상인','—'],[100,'알려진 상인','사고팔 때 값 1% 유리 · 선원 고용비 −10%'],[250,'이름난 상인','값 2% 유리 · 구매·판매 한도 +10%'],[500,'큰손','값 2% · 한도 +20% · 투자 효과 +10% (맡긴 돈을 1.1배로 셈)'],[900,'바다의 거상','값 3% · 투자 효과 +20% · 투자 배당 1.5배 · 항해 피로 −10%'],[1500,'사해의 거상','값 4% · 한도 +30% · 투자 효과 +30% · 항구에 들 때마다 호감 +1'],[2500,'전설의 대상','값 5% · 한도 +40% · 투자 효과 +40% · 배당 2배 · 고용비 −20%']];
 const FAMEB=[[0,'풋내기 선장','검은 닻: 약한 무리만 (상선 1~2척)'],[100,'싸울 줄 아는 선장','달아날 때 성공 +5%'],[250,'해적이 아는 이름','⚠ 검은 닻: 상선 2~4척 무리 · 달아날 때 +10%'],[500,'바다의 호걸','⚠ 검은 닻: 군함 3~4척 함대 · 상납금 −20%'],[1000,'검은 닻의 원수','⚠ 검은 닻: 수도 세기도 제한 없음(최대 5척, 더 자주) · 약한 무리는 보고 달아남 · 상납금 −30%'],[2000,'전설의 제독','백병전 우리 힘 +10% · 달아날 때 +15%']];
 // J 12-18: 「뉴비 보호 모드」 — 처음 군함(역할 군·균)을 조선소에서 사기 전까지 해적·이야기 해전의 적이 70% 힘(선원·포술·백병) ★. 해적은 처음부터 습격함.
-function prot(){if(!S)return false;if(S.protOff==null){const h=HEROES.find(x=>x.id===S.hero);S.protOff=(S.day>60||(S.fleet||[]).some(f=>!f.escort&&f.id!==(h&&h.ship)&&WARR.has(SHIP[f.id].role)))?1:0;}return !S.protOff;}
+function prot(){if(!S)return false;if(S.protOff==null){const h=HEROES.find(x=>x.id===S.hero);S.protOff=(S.day>60||(S.fleet||[]).some(f=>!f.escort&&f.id!==(h?.id==='akane'&&!S.akaneStartV?'sekibune':h?.ship)&&WARR.has(SHIP[f.id].role)))?1:0;}return !S.protOff;}
 function pirOn(){return true;}
 function protInfo(){toast('🛡 <b>뉴비 보호 모드</b><br>조선소에서 처음 군함(역할 「군」·「균」 배)을 사기 전까지, 해적과 이야기 해전의 적이 평소의 70% 힘으로 나와요.<br>첫 군함을 사는 순간 보호 모드는 끝나요.',6000);}
 const PIRATE_FAME=100; // 해적이 먼저 쫓아오기 시작하는 명성(상업+전투) ★ — 그 전엔 보이기만 함
@@ -4773,10 +4774,10 @@ window.SFX=SFX;window.JV={resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=11"></script><script src="jv_signature.js?v=8"></script><script src="jv_character3d_bootstrap.js?v=1"></script><script src="jv_duel.js?v=47"></script><script src="jv_ship3d_bootstrap.js?v=1"></script><script src="jv_coast_vector.js?v=1"></script><script src="jv_naval_depth.js?v=1"></script><script src="jv_naval.js?v=100"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=34"></script><script src="jv_char.js?v=29"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=2"></script><script src="jv_skill.js?v=11"></script>
-<script src="jv_story.js?v=43"></script><script src="jv_quest.js?v=23"></script><script src="jv_items.js?v=29"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=282"></script><script src="jv_market_keep.js?v=2"></script><script src="jv_trade_routes.js?v=4"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=13"></script><script src="jv_comp.js?v=34"></script><script src="jv_post.js?v=30"></script><script src="jv_dismiss.js?v=1"></script>
+<script src="jv_story.js?v=46"></script><script src="jv_quest.js?v=23"></script><script src="jv_items.js?v=29"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=282"></script><script src="jv_market_keep.js?v=2"></script><script src="jv_trade_routes.js?v=4"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=13"></script><script src="jv_comp.js?v=34"></script><script src="jv_post.js?v=30"></script><script src="jv_dismiss.js?v=1"></script>
 <script src="jv_token_catalog.js?v=10"></script><script src="jv_quest_tokens.js?v=9"></script>
 <script src="jv_am_story.js?v=3"></script><script src="jv_am_trade.js?v=3"></script><script src="jv_am_recruits.js?v=4"></script><script src="jv_ambush_recruits.js?v=2"></script>
-<script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=6"></script>
+<script src="jv_cinematic_data.js?v=4"></script><script src="jv_cinematic.js?v=7"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=2"></script><script src="jv_america_epic.js?v=5"></script>
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=4"></script>

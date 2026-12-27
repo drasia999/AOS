@@ -105,13 +105,17 @@ function render(frame){
  frame.take++;
  const fields=el.querySelectorAll('.jvcine-field'), fg=fields[frame.take%2], old=fields[(frame.take+1)%2];
  fg.style.backgroundImage=[f.path,f.fallback].filter(Boolean).map(path=>'url("'+A+path+'")').join(',');
+ if(f.port){
+  const ticket=frame.take,apply=u=>{if(u&&current===frame&&frame.take===ticket)fg.style.backgroundImage='url("'+u+'"),'+fg.style.backgroundImage;};
+  try{const ready=window.PBG?.now?.(f.port);if(ready)apply(ready);else Promise.resolve(window.PBG?.url?.(f.port)).then(apply,()=>{});}catch{}
+ }
  fg.style.backgroundPosition=f.point;fg.style.transformOrigin=f.point;fg.style.setProperty('--jvcine-zoom',f.zoom||1);
  const upcoming=frame.list.shots[frame.i+1]?.path;
  if(upcoming&&upcoming!==f.path){const im=new Image();im.src=A+upcoming;frame.preload=im;}else frame.preload=null;
  fg.classList.remove('on');void fg.offsetWidth;fg.classList.add('on');old.classList.remove('on');
  const h=game()?.HEROES?.find(x=>x.id===f.face)?.ko;
  const cp=person(f.face)?.ko;
- const name=cp||h||({sejong:'세종',henrique:'엔리케'})[f.face]||'';
+ const name=cp||h||({sejong:'세종',henrique:'엔리케'})[f.face]||(frame.kind==='opening'&&frame.list.hero==='akane'?window.JVSTORY?.CH?.[f.face]?.ko:'')||'';
  el.querySelector('.jvcine-line strong').textContent=name;
  el.querySelector('.jvcine-line p').textContent=f.caption;
  el.querySelector('.jvcine-count').textContent=(frame.i+1)+' / '+frame.list.shots.length;
@@ -142,7 +146,7 @@ function play(kind,opt={}){
  if(current||!Object.hasOwn(tags,kind))return false;
  const s=state(), list=build(kind,s,opt);
  if(!list?.shots.length)return false;
- const el=ui(), frame={el,list,kind,source:s,opener:opt.opener||document.activeElement,onDone:opt.onDone,oldMusic:game()?.AU?.want,i:0,take:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches};
+ const el=ui(), frame={el,list,kind,source:s,opener:opt.opener||document.activeElement,onDone:opt.onDone,oldMusic:game()?.AU?.want,i:0,take:0,paused:(kind==='opening'&&s.hero==='akane')||matchMedia('(prefers-reduced-motion: reduce)').matches};
  current=frame;
  const pause=el.querySelector('[data-cine="pause"]');
  function syncPause(){pause.textContent=frame.paused?'자동 재생':'일시정지';pause.setAttribute('aria-pressed',String(frame.paused));arm(frame);}
@@ -169,7 +173,7 @@ function play(kind,opt={}){
  });
  try{
   document.body.append(el);render(frame);syncPause();
-  try{game()?.playBgm?.(media[kind]);}catch{}
+  try{game()?.playBgm?.(kind==='opening'&&s.hero==='akane'?'port_japan':media[kind]);}catch{}
   el.querySelector('[data-cine="next"]').focus({preventScroll:true});
   return true;
  }catch(e){if(current===frame)close(frame,false);console.error(e);return false;}

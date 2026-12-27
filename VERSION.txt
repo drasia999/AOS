@@ -1,1 +1,1 @@
-v0.40.81 (save management, naval detours and story priority) 2026-12-27
+v0.40.83 (Akane story opening) 2026-12-27
