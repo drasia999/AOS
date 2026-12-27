@@ -11,7 +11,7 @@ function eligible(r,api){
  return !!r&&autoKey(r.key)&&typeof r.data==='string'&&!!r.state&&api.valid(r.state)&&Number.isFinite(r.state.saved)&&r.state.saved>=0;
 }
 function snapshot(api){
- if(!api.isTitle())throw Error('게임의 제목 화면에서만 이전 자동 저장을 정리할 수 있어요.');
+ if(!(api.canCleanup?.()??api.isTitle()))throw Error('현재 전투·사건 또는 이동이 끝난 뒤 저장 관리를 다시 열어 주세요.');
  const rows=api.rows(),reserved=new Set(api.active().filter(Boolean));
  // Preserve both the exact "Continue" choice and every tie with its timestamp.
  const latest=api.latest();
@@ -93,11 +93,11 @@ async function restoreRecord(api,record){
  return {existing:false,key:k};
 }
 function mount(dlg,tools,info,api,refresh){
- if(!api.isTitle())return;
+ const cleanupAllowed=()=>api.canCleanup?.()??api.isTitle();
  const btn=(label,fn,attr)=>{const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=label;if(fn)b.onclick=fn;if(attr)b.setAttribute(attr,'');return b;};
  const open=btn('이전 자동 저장 백업·정리',()=>showCleanup(),'data-save-cleanup-open');
  const restore=btn('이전 저장 묶음 복구',()=>showRestore(),'data-save-bundle-restore');
- tools.append(open,restore);
+ tools.append(open);if(api.isTitle())tools.append(restore);else {const msg=document.createElement('small');msg.textContent='이전 자동 저장을 정리해도 현재 항해는 유지돼요. 백업 복구는 제목 화면에서 할 수 있어요.';tools.append(msg);}
  const host=document.createElement('section');host.dataset.saveCleanupPanel='';host.hidden=true;host.style.cssText='margin:8px 0;padding:9px;border:1px solid #b8a079;border-radius:7px;max-width:100%;overflow-wrap:anywhere';dlg.querySelector('[data-save-files]').before(host);
  const existingFiles=dlg.querySelector('[data-save-files]');
  let generation=0,pending=null,mode='',running=false;
@@ -123,7 +123,7 @@ function mount(dlg,tools,info,api,refresh){
    try{
     const now=snapshot(api);if(!sameInventory(snap,now))throw Error('저장 기록이 바뀌었어요. 정리 창을 다시 여세요.');
     const b=await exportBundle(selected(),api);
-    if(n!==generation||!api.isTitle())return;
+    if(n!==generation||!cleanupAllowed())return;
     if(!sameInventory(snap,snapshot(api)))throw Error('백업 중 저장 기록이 바뀌었어요. 정리 창을 다시 여세요.');
     api.download(b.text,'sejong-old-autos-'+Date.now()+'.json');
     pending={...b,snap,verified:false};verifyBtn.disabled=false;

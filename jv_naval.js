@@ -96,14 +96,46 @@ function shipAt(q,r){return (B?B.ships:[]).find(x=>alive(x)&&x.q===q&&x.r===r);}
 function canFire(a,b){if(!a||!b||a.side===b.side||!alive(b))return false;const g=Math.max(a.guns,1);const d=hdist(a,b);if(d>rangeOf(a)||d<1)return false;const arc=arcOf(a,b);return !!arc&&(a.guns>0||d<=1);}
 // ---------- 갈 수 있는 곳 (칸, 방향) BFS ----------
 function freeTurn(sh){return !sh.turned&&(sh.s.turn>=7||!!trOf(sh).freeTurn);}
-function reach(sh){const free=freeTurn(sh),ft=free?1:0;const st=[{q:sh.q,r:sh.r,f:sh.f,c:0,ft,path:[]}];const best={};best[key(sh.q,sh.r)+'|'+sh.f+'|'+ft]=0;const out={};out[key(sh.q,sh.r)]={c:0,f:sh.f,ft,path:[]};
+function reach(sh,all=null){const free=freeTurn(sh),ft=free?1:0;const st=[{q:sh.q,r:sh.r,f:sh.f,c:0,ft,path:[]}];const best={};best[key(sh.q,sh.r)+'|'+sh.f+'|'+ft]=0;const out={};out[key(sh.q,sh.r)]={c:0,f:sh.f,ft,path:[]};
  while(st.length){st.sort((a,b)=>a.c-b.c);const u=st.shift();
   const nexts=[];const [dq,dr]=DIRS[u.f];nexts.push({q:u.q+dq,r:u.r+dr,f:u.f,c:u.c+stepCost(sh,u.q+dq,u.r+dr),ft:u.ft,mv:1});
   for(const t of [1,5]){const tf=(u.f+t)%6;const cost=u.ft>0?0:1;nexts.push({q:u.q,r:u.r,f:tf,c:u.c+cost,ft:Math.max(0,u.ft-1),mv:0});}
   for(const n of nexts){if(n.c>sh.mp)continue;if(!navigable(n.q,n.r))continue;if(n.mv){const o=shipAt(n.q,n.r);if(o&&o!==sh)continue;}
    const k=key(n.q,n.r)+'|'+n.f+'|'+n.ft;if(best[k]!=null&&best[k]<=n.c)continue;best[k]=n.c;const path=u.path.concat([[n.q,n.r,n.f]]);
-   const hk=key(n.q,n.r);if(!out[hk]||out[hk].c>n.c||(out[hk].c===n.c&&(n.ft>out[hk].ft||n.ft===out[hk].ft&&n.mv)))out[hk]={c:n.c,f:n.f,ft:n.ft,path};st.push({...n,path});}}
+   if(all)all.push({...n,path});const hk=key(n.q,n.r);if(!out[hk]||out[hk].c>n.c||(out[hk].c===n.c&&(n.ft>out[hk].ft||n.ft===out[hk].ft&&n.mv)))out[hk]={c:n.c,f:n.f,ft:n.ft,path};st.push({...n,path});}}
  return out;}
+// Coastal AI fallback only: reverse weighted water routes to legal engagement positions.
+// Keep the normal one-turn tactical scoring; replace only a non-progressing coastal move.
+function coastDetour(sh,foes,normal,states){
+ if(!B?.terrain||!sh.mp||!foes.length)return normal;
+ const id=(q,r,f)=>((r*COLS+q+(r-(r&1))/2)*6+f),N=COLS*ROWS*6;
+ const dist=new Float64Array(N);dist.fill(Infinity);
+ const buckets=[];
+ const pass=new Uint8Array(COLS*ROWS);
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const {q}=offToAx(c,r),o=shipAt(q,r);if(navigable(q,r)&&(!o||o===sh))pass[r*COLS+c]=1;}
+ const wet=(q,r)=>inMap(q,r)&&pass[id(q,r,0)/6]===1;
+ const legal=(q,r,f)=>{const g={...sh,q,r,f};return foes.some(p=>hdist(g,p)===1||canFire(g,p));};
+ const end=normal?.path.at(-1)||[sh.q,sh.r,sh.f];
+ if(legal(...end)||legal(sh.q,sh.r,sh.f))return normal;
+ let remaining=0;
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+  const {q}=offToAx(c,r);if(!wet(q,r))continue;
+  for(let f=0;f<6;f++)if(legal(q,r,f)){const i=id(q,r,f);dist[i]=0;(buckets[0]??=[]).push([q,r,f]);remaining++;}
+ }
+ const add=(q,r,f,d)=>{if(!wet(q,r)||d>=dist[id(q,r,f)]||d>N*2)return;dist[id(q,r,f)]=d;(buckets[d]??=[]).push([q,r,f]);remaining++;};
+ for(let d=0;remaining&&d<=N*2;d++){
+  const bucket=buckets[d];if(!bucket)continue;while(bucket.length){const [q,r,f]=bucket.pop();remaining--;if(dist[id(q,r,f)]!==d)continue;
+   add(q,r,(f+1)%6,d+1);add(q,r,(f+5)%6,d+1);
+   const [dq,dr]=DIRS[f];add(q-dq,r-dr,f,d+stepCost(sh,q,r));
+  }
+ }
+ const at=(q,r,f)=>dist[id(q,r,f)],start=at(sh.q,sh.r,sh.f),old=at(...end);
+ if(!Number.isFinite(start))return null; // no legal engagement reachable: hold rather than pivot endlessly
+ if(old<start)return normal; // normal move is already making genuine water-route progress
+ let pick=null,best=start;
+ for(const st of states){const d=at(st.q,st.r,st.f);if(d<best||d===best&&pick&&st.c<pick.c){best=d;pick=st;}}
+ return pick; // strictly decreasing orientation-aware cost; no arbitrary turn-back
+}
 // ---------- 그리기 ----------
 let mapZ=1,mapX=0,mapY=0,mapBot=0,mapMinZ=.5,mapReady=false;
 const mapTouches=new Map();let mapGesture=null,mapMoved=false;
@@ -1428,10 +1460,11 @@ async function aiTurn(e,pl){const foes=ships(e.side==='e'?'p':'e');if(!foes.leng
  // 1-2) 가까운 배 중 백병 우위인 목표 (선체가 너무 상했으면 안 다가감)
  const bt=e.hp>=e.hpMax*BD_AI.lowHp?foes.filter(p=>bdAdv(e,p)).sort((u,v)=>hdist(e,u)-hdist(e,v))[0]:null;
  // 2) 지금 쏠 수 있으면 쏘기 (이동 먼저 해서 더 좋은 자리 찾기)
- const R=reach(e);let best=null,bs=-1e9;for(const k in R){const [q,r]=k.split(',').map(Number);const st=R[k];const ghost={...e,q,r,f:st.f};
+ const states=B.terrain?[]:null,R=reach(e,states);let best=null,bs=-1e9;for(const k in R){const [q,r]=k.split(',').map(Number);const st=R[k];const ghost={...e,q,r,f:st.f};
   let sc=0;const tg=foes.filter(p=>canFire(ghost,p));if(tg.length)sc+=100+Math.max(...tg.map(p=>(1-p.hp/p.hpMax)*40));
   const nd=Math.min(...foes.map(p=>hdist(ghost,p)));const bdHere=bt&&hdist(ghost,bt)===1&&bdRisk(e,ghost)<=BD_AI.risk;if(bdHere)sc+=160;else{sc-=Math.abs(nd-2)*8;if(nd===1&&!(powerOf(e)>powerOf(foes.find(p=>hdist(ghost,p)===1))*1.2))sc-=30;}
   if(e.hp<e.hpMax*.25)sc+=nd*6;sc-=st.c*.5;if(sc>bs){bs=sc;best=st;}}
+ if(states)best=coastDetour(e,foes,best,states);
  if(best&&best.path.length){await movePlan(e,best);if(pl&&(!B?.auto||B.lskSelect)){e.mp=Math.max(0,e.mp-best.c);return 'paused';}}
  if(await tacUse(e))return;if(bt&&alive(bt)&&hdist(e,bt)===1&&bdAdv(e,bt)&&await bdGo(e,bt))return;
  if(await aiW(e,'post'))return;if(!alive(e))return;
