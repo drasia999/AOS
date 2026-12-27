@@ -1,1 +1,1 @@
-v0.40.89 (Visual sail, rowing and regional traffic) 2026-12-28
+v0.40.90 (Shipyard access and captured ship details) 2026-12-28

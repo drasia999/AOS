@@ -324,6 +324,26 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
 #navw .nresult-summary{margin:8px 0;line-height:1.5;font-size:14px}
 #navw .nresult-cargo{margin:6px 0;font-size:13px}
 #navw .nresult-rsp{display:block;margin:6px auto 0}
+#navw .npop>.pcard:has(.nprize-result-body){display:flex;flex-direction:column;overflow:hidden}
+#navw .nprize-result-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 3px 3px 0}
+#navw .nprize-result-footer{flex:none;margin-top:4px;border-top:1px solid #bca779;padding-top:3px}
+#navw .nprize-result-footer .btn{min-height:40px}
+#navw .nprize-card{margin:7px 0;padding:9px 10px}
+#navw .nprize-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:15px}
+#navw .nprize-tier{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#684a19}
+#navw .nprize-tier img{width:27px;height:27px;object-fit:contain;vertical-align:middle}
+#navw .nprize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(90px,100%),1fr));gap:4px;margin:6px 0}
+#navw .nprize-grid>div{background:#e2d2aa85;border:1px solid #bca779;border-radius:5px;padding:4px 6px;min-width:0}
+#navw .nprize-grid dt{font-size:11px;color:#665032}
+#navw .nprize-grid dd{margin:0;font-weight:700;font-size:14px;color:#30251b;overflow-wrap:anywhere}
+#navw .nprize-state{display:grid;gap:3px;margin:5px 0;font-size:13px;line-height:1.4}
+#navw .nprize-state small{font-size:12px;color:#654d31}
+#navw .nprize-actions,#navw .nprize-sort{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+#navw .nprize-actions .btn,#navw .nprize-sort .btn{min-height:36px;margin:0}
+#navw .nprize-swap{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid #bca779}
+#navw .nprize-swap .nprize-tier img{width:22px;height:22px}
+#navw .nprize-compare{display:block;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:480px){#navw .nprize-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#navw .nprize-card{padding:7px}#navw .nprize-actions .btn,#navw .nprize-sort .btn{min-height:40px}}
 #navw .nbar{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;align-items:stretch;flex-wrap:nowrap}
 #navw .ninfo{flex:1;min-width:0;background:#f3e7c9ee;border:2px solid #c9a86a;border-radius:8px;padding:4px 8px;font-size:13px;line-height:1.35;overflow:hidden}
 #navw .ninfo b{font-size:14px}#navw .nbtns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:62%;align-content:flex-end}
@@ -1900,6 +1920,24 @@ function over(res){cinemaHook('close','battle ended');boardSoundStop();if(B)B.sh
  sfx(res==='win'?'jingle_legend':res==='lose'?'ui_wrong':'sea_sail',.8);battleResult();}
 function fleetLimit(){return J().fleetMax||5;}
 function trophyShip(e,old){return {id:e.id,hp:Math.max(.2,Math.min(1,e.hp/e.hpMax||0)),posts:{...(old?.posts||{})},crewCount:old?.crewCount||0,food:0,water:0};}
+// Read-only capture presentation: canonical yard stats, not the enemy officer's skill or fleet aggregate.
+const prizeEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const prizeNum=v=>Number.isFinite(v)?Math.round(v*10)/10:'—';
+function prizeBase(id){const sh=J().SHIP[id];if(!sh)return null;const legend=id==='baochuan'||id==='yeoldu',g=typeof SHIP_GRADE!=='undefined'?SHIP_GRADE[id]:null;
+ return {sh,legend,tier:legend?'전설':g?g+'티어':'특별 선박',rank:legend?6:(g||0),role:typeof SHIP_ROLE_KO!=='undefined'&&SHIP_ROLE_KO[sh.role]?SHIP_ROLE_KO[sh.role]:typeof shipRoleLabel==='function'?shipRoleLabel(sh):sh.role,speed:sh.spd,turn:sh.turn,wind:sh.up,hull:J().shipMaxHP(sh),crew:J().crewMax(sh),cargo:typeof cap==='function'?cap(sh):null,guns:sh.guns};}
+function prizeTier(id,b=prizeBase(id)){return '<span class="nprize-tier">'+(typeof tierBadge==='function'?tierBadge(id):'')+prizeEsc(b?.tier||'등급 미상')+'</span>';}
+function prizeStats(e){const b=prizeBase(e.id);if(!b)return '<b>'+prizeEsc(e.ko)+'</b><small> · 선박 정보 없음</small>';
+ const alias=e.ko&&e.ko!==b.sh.ko?' · '+prizeEsc(e.ko):'',hp=trophyShip(e).hp,actual=Number.isFinite(e.hp)&&Number.isFinite(e.hpMax)&&e.hpMax>0?prizeNum(Math.max(0,e.hp))+' / '+prizeNum(e.hpMax)+' ('+Math.round(Math.max(0,e.hp/e.hpMax)*100)+'%)':'확인 불가';
+ const stats=[['속도',b.speed],['선회',b.turn],['맞바람',b.wind],['기본 최대 내구',b.hull],['화포 등급',b.guns],['짐칸',b.cargo==null?'—':b.cargo+'칸'],['선원 정원',b.crew+'명']];
+ return '<div class="nprize-head">'+prizeTier(e.id,b)+'<b>'+prizeEsc(b.sh.ko)+'</b><small>'+prizeEsc(b.role)+alias+'</small></div><dl class="nprize-grid">'+stats.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+prizeEsc(v)+'</dd></div>').join('')+'</dl><div class="nprize-state"><div>전투 종료 내구 <b>'+actual+'</b></div><div>편입 내구 <b>'+Math.round(b.hull*hp)+' / '+prizeNum(b.hull)+' ('+Math.round(hp*100)+'%)</b> · 장비 없는 선박 기준</div><small>전투 종료 적 선원 '+prizeNum(e.crew)+'명. 새로 편입하면 선원 0명, 기존 배와 교체하면 기존 선원을 옮겨요.</small></div>';
+}
+const PRIZE_SORT={order:'나포 순서',tier:'티어',speed:'속도',hp:'편입 내구'};
+function prizeOrder(r){const key=Object.prototype.hasOwnProperty.call(PRIZE_SORT,r.capSort)?r.capSort:'order';
+ const val=e=>{const b=prizeBase(e.id);return key==='tier'?b?.rank||0:key==='speed'?b?.speed||0:key==='hp'?trophyShip(e).hp:0;};
+ return r.cap.map((e,i)=>({e,i})).sort((a,b)=>key==='order'?a.i-b.i:val(b.e)-val(a.e)||a.i-b.i);}
+function prizeSortHTML(r){const k=Object.prototype.hasOwnProperty.call(PRIZE_SORT,r.capSort)?r.capSort:'order';return r.cap.length>1?'<div class="nprize-sort" role="group" aria-label="나포선 정렬"><small>정렬</small>'+Object.entries(PRIZE_SORT).map(([id,label])=>'<button type="button" class="btn sm'+(k===id?' main':'')+'" data-n="prizeSort" data-sort="'+id+'" aria-pressed="'+(k===id)+'">'+label+'</button>').join('')+'</div>':'';}
+function prizeCompare(e,old){const a=prizeBase(old.id),b=prizeBase(e.id);if(!a||!b)return '';const vals=[['속도','speed'],['최대 내구','hull'],['화포','guns'],['짐칸','cargo'],['선원 정원','crew']];return '<span class="nprize-compare"><b>장비 없는 단독 기본 성능 비교</b><br>'+vals.map(([n,k])=>n+' '+prizeNum(a[k])+' → '+prizeNum(b[k])).join(' · ')+'</span>';}
+
 function battleResult(){
  const s=S(),r=B.result,st=B.st,{res,gold,gtxt,dropTxt}=r,room=fleetLimit()-s.fleet.length;
  const wins=res==='win',defeat=res==='lose',out=wins?'🏆 승리':defeat?'해전 패배':'⛵ 전투 이탈';
@@ -1911,8 +1949,8 @@ function battleResult(){
   :defeat?'더 싸울 수 있는 우리 배가 없어요.':'남은 배가 전장을 빠져나왔어요.';
  const reward=wins?'💰 전리품 '+J().NY(gold)+(gtxt?' · 📦 '+gtxt.replace(/ · $/,''):'')+(C?' · 스킵은 나포 없음':'')
   :defeat?'손실 · 돈 '+J().NY(-gold)+(r.cargoLost?' · 화물 '+r.cargoLost+'개':''):'전리품 없음';
- const capList=r.cap.map((e,i)=>'<div class="pcard" style="margin:6px 0"><b>'+e.ko+'</b> · <small>내구 '+Math.round(trophyShip(e).hp*100)+'%</small><div class="row">'+(e.taken?'<small>✓ 함대에 편입했어요</small>':(room>0?'<button class="btn sm main" data-n="take" data-ci="'+i+'">함대에 넣기</button>':'')+(wins?'<button class="btn sm'+(room<=0?' main':'')+'" data-n="swap" data-ci="'+i+'">기존 배와 교체</button>':''))+'</div></div>').join('');
- pop(`<b style="font-size:19px">${out}</b>${C?' <small>· 빠른 결과</small>':''}<p class="nresult-summary">${why}<br><b>${reward}</b>${dropTxt}</p>${r.impactRows?`<table class="nresult"><caption>우리 배 상태 (전투 전 → 종료)</caption><thead><tr><th scope="col">배</th><th scope="col">선원</th><th scope="col">내구</th></tr></thead><tbody>${r.impactRows}</tbody></table>`:''}<p class="nresult-cargo">현재 함대 선원 ${s.crew}명${r.injured?' · 이번 전투 부상병 '+r.injured+'명':''}${r.rescued?' · 새 배 한 척으로 돌아와요.':''}</p>${capList?'<b>나포한 배</b> <small>함대 빈자리 '+Math.max(0,room)+'척 · 반영하지 않은 나포선은 값의 30%에 팔아요.</small>'+capList:''}<button class="btn main nresult-rsp" data-n="finish">바다로 돌아가기</button>`);
+ const capList=prizeOrder(r).map(({e,i})=>'<article class="pcard nprize-card">'+prizeStats(e)+'<div class="row nprize-actions">'+(e.taken?'<small>✓ 함대에 편입했어요</small>':(room>0?'<button class="btn sm main" data-n="take" data-ci="'+i+'">함대에 넣기</button>':'')+(wins?'<button class="btn sm'+(room<=0?' main':'')+'" data-n="swap" data-ci="'+i+'">기존 배와 교체</button>':''))+'</div></article>').join('');
+ pop(`<div class="nprize-result-body"><b style="font-size:19px">${out}</b>${C?' <small>· 빠른 결과</small>':''}<p class="nresult-summary">${why}<br><b>${reward}</b>${dropTxt}</p>${r.impactRows?`<table class="nresult"><caption>우리 배 상태 (전투 전 → 종료)</caption><thead><tr><th scope="col">배</th><th scope="col">선원</th><th scope="col">내구</th></tr></thead><tbody>${r.impactRows}</tbody></table>`:''}<p class="nresult-cargo">현재 함대 선원 ${s.crew}명${r.injured?' · 이번 전투 부상병 '+r.injured+'명':''}${r.rescued?' · 새 배 한 척으로 돌아와요.':''}</p>${capList?'<b>나포한 배</b> <small>함대 빈자리 '+Math.max(0,room)+'척 · 반영하지 않은 나포선은 값의 30%에 팔아요.</small>'+prizeSortHTML(r)+capList:''}</div><footer class="nprize-result-footer"><button class="btn main nresult-rsp" data-n="finish">바다로 돌아가기</button></footer>`);
 }
 function swapFit(e,i){
  const s=S(),r=B.result,old=s.fleet[i];
@@ -1933,15 +1971,15 @@ function prizeSwap(e,ci,i=null){
  const old=i==null?null:s.fleet[i],fit=old?swapFit(e,i):null;
  const rows=s.fleet.map((f,j)=>{
   const why=f.escort?'왕명 호위선':r.added.has(f)?'이번 전투의 나포선':'';
-  return '<div class="row" style="margin:5px 0"><b>'+label(f,j)+'</b> <small>내구 '+Math.round((f.hp??1)*100)+'%</small> '+(why?'<small>'+why+' · 교체 불가</small>':'<button class="btn sm" data-n="swapPick" data-ci="'+ci+'" data-fi="'+j+'">이 배 선택</button>')+'</div>';
+  return '<div class="nprize-swap">'+prizeTier(f.id)+' <b>'+prizeEsc(label(f,j))+'</b> <small>내구 '+Math.round((f.hp??1)*100)+'%</small> '+(why?'<small>'+why+' · 교체 불가</small>':'<button class="btn sm" data-n="swapPick" data-ci="'+ci+'" data-fi="'+j+'">이 배 선택</button>')+'</div>';
  }).join('');
  r.choice=old?{ci,i,old}:null;
- pop('<b style="font-size:18px">⚓ '+e.ko+'로 기존 배 교체</b><p><small>기존 배는 포기하고 보상금은 받지 않아요. 배에 끼운 장비는 창고로 돌리고, 선원과 직책은 새 배로 옮겨요.</small></p>'+rows+
-  (old?'<p><b>'+label(old,i)+' → '+e.ko+'</b><br><small>교체 후 짐칸 '+(fit.storage??'—')+' · 선원 정원 '+(fit.crew??'—')+'</small></p>'+(fit.why?'<p class="warnT">'+fit.why+'</p>':''):'<p><small>포기할 배를 선택하세요.</small></p>')+
+ pop('<b style="font-size:18px">⚓ 기존 배와 교체 · '+prizeEsc(e.ko)+'</b><article class="pcard nprize-card">'+prizeStats(e)+'</article><p><small>기존 배는 포기하고 보상금은 받지 않아요. 배에 끼운 장비는 창고로 돌리고, 선원과 직책은 새 배로 옮겨요.</small></p>'+rows+
+  (old?'<p><b>'+prizeEsc(label(old,i))+' → '+prizeEsc(e.ko)+'</b><br>'+prizeCompare(e,old)+'<small>교체 후 짐칸 '+(fit.storage??'—')+' · 선원 정원 '+(fit.crew??'—')+'</small></p>'+(fit.why?'<p class="warnT">'+fit.why+'</p>':''):'<p><small>포기할 배를 선택하세요.</small></p>')+
   '<div class="row" style="justify-content:center">'+(old&&!fit.why?'<button class="btn main" data-n="swapConfirm">이 배를 포기하고 교체</button>':'')+'<button class="btn" data-n="swapCancel">취소</button></div>');
 }
 function prizeClick(t,k){
- const s=S(),r=B.result;if(k==='swapCancel'){r.choice=null;battleResult();return;}
+ const s=S(),r=B.result;if(k==='prizeSort'){const key=t.dataset.sort;if(Object.prototype.hasOwnProperty.call(PRIZE_SORT,key)){const y=document.querySelector('#nPop .nprize-result-body')?.scrollTop||0;r.capSort=key;battleResult();const card=document.querySelector('#nPop .nprize-result-body');if(card){card.scrollTop=y;card.querySelector('[data-n=prizeSort][aria-pressed=true]')?.focus({preventScroll:true});}}return;}if(k==='swapCancel'){r.choice=null;battleResult();return;}
  if(k==='swapConfirm'){
   const pick=r.choice;if(r.res!=='win'||!pick||s.fleet[pick.i]!==pick.old)return;
   const e=r.cap[pick.ci];if(!e||e.taken)return;const fit=swapFit(e,pick.i);if(fit.why)return prizeSwap(e,pick.ci,pick.i);
