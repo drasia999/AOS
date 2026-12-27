@@ -134,6 +134,8 @@ const css=`#duel{background:#14202c center/cover no-repeat;flex-direction:column
 .dfig.r{right:calc(50% - var(--fighter)*.5 - var(--stance) + var(--advance));transform:scaleX(-1)}
 .dfig.strike{--duel-advance:var(--duel-swing,.85)}
 .dfig.strike[data-swing=strong]{--duel-advance:var(--duel-swing-strong,.91)}
+.dstage.duel-clash .dfig.strike{--duel-advance:var(--duel-clash-normal,0)}
+.dstage.duel-clash .dfig.strike[data-swing=strong]{--duel-advance:var(--duel-clash-strong,0)}
 .dslash{position:absolute;height:12px;width:calc(var(--fighter)*.67);left:50%;translate:-50% -50%;bottom:calc(var(--duel-ground,5%) + var(--fighter)*var(--hit-y,.54));border-radius:50%;background:linear-gradient(90deg,transparent,#fff,#ffd36b,transparent);opacity:0;pointer-events:none;filter:blur(.5px)}
 .native-character3d .dslash.punch{width:calc(var(--fighter)*.25);height:calc(var(--fighter)*.22);border-radius:50%;background:radial-gradient(circle,#fff9d7 0%,#ffd36b 28%,#d77a38 45%,transparent 68%)}
 .dslash.go{animation:dsl .32s ease-out}@keyframes dsl{0%{opacity:0;transform:scaleX(.2) rotate(-6deg)}40%{opacity:1}100%{opacity:0;transform:scaleX(1.1) rotate(-6deg)}}
@@ -249,7 +251,7 @@ function spriteEnvelope(m){
  const [h,x,f,box]=m;
  return box.reduce((v,b,i)=>({left:Math.max(v.left,(x-b[0])/h),right:Math.max(v.right,(b[2]-x)/h),top:Math.max(v.top,(f[i]-b[1])/h),below:Math.max(v.below,(b[3]-f[i])/h)}),{left:0,right:0,top:0,below:0});
 }
-function duelSizing(w,h,left,right){
+function duelSizing(w,h,left,right,actualLeft=left,actualRight=right){
  const p=spriteEnvelope(left),e=spriteEnvelope(right),edge=Math.max(3,w*.017),ground=Math.max(4,h*.085);
  const station=w*.235,away=w-station;
  // Both actors always share one human height. Extra-long painted weapons
@@ -257,16 +259,26 @@ function duelSizing(w,h,left,right){
  const human=Math.max(3,Math.min(320,h*.76,w*.33,(h-ground-3)/Math.max(p.top,e.top,.9),
   (ground-1)/Math.max(.012,p.below,e.below),(station-edge)/Math.max(.20,p.left,e.left),
   (away-edge)/Math.max(.25,p.right,e.right)));
- const fighter=human/.90,stance=w/2-station;
- const maxSwing=o=>Math.max(0,Math.min(.91,(away-edge-o.right*human)/fighter));
- return {human,fighter,ground,stance,swing:[maxSwing(p),maxSwing(e)],station};
+ const fighter=human/.90;
+ // Short landscape screens must not make the fighters stand farther apart
+ // than the shortest painted attack can reach. Use the actual contact frame
+ // bounds; an unchanged shared human height keeps the old camera scale.
+ const reach=(m,i)=>m?.[3]?.[i]?Math.max(.1,(m[3][i][2]-m[1])/m[0]):.60;
+ const normal=[reach(actualLeft,4),reach(actualRight,4)],strong=[reach(actualLeft,7),reach(actualRight,7)];
+ const near=.10*human;
+ const stance=Math.min(w/2-station,(Math.min(...normal,...strong)*human+near+.80*fighter)/2);
+ const center=w/2-stance,room=w-center;
+ const step=(r,o,cap)=>Math.max(0,Math.min(cap,(2*stance-r*human-near)/fighter,(room-edge-o.right*human)/fighter));
+ return {human,fighter,ground,stance,swing:normal.map((r,i)=>step(r,[p,e][i],.85)),
+  strongSwing:strong.map((r,i)=>step(r,[p,e][i],.91)),clashNormal:normal.map(r=>Math.max(0,(stance-r*human)/fighter)),
+  clashStrong:strong.map(r=>Math.max(0,(stance-r*human)/fighter)),station:center};
 }
 function sizeDuel(){
  const stage=$('dStage');if(!D||!stage)return;
  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
- const o=duelSizing(w,h,layoutMetrics(D.p.sheet),layoutMetrics(D.e.sheet));
+ const o=duelSizing(w,h,layoutMetrics(D.p.sheet),layoutMetrics(D.e.sheet),unitMetrics('duel',D.p.sheet),unitMetrics('duel',D.e.sheet));
  stage.style.setProperty('--duel-fighter',o.fighter+'px');stage.style.setProperty('--duel-ground',o.ground+'px');stage.style.setProperty('--duel-stance',o.stance+'px');
- for(const [i,id] of ['dfL','dfR'].entries()){const el=$(id);el.style.setProperty('--duel-swing',String(Math.min(.85,o.swing[i])));el.style.setProperty('--duel-swing-strong',String(o.swing[i]));}
+ for(const [i,id] of ['dfL','dfR'].entries()){const el=$(id);el.style.setProperty('--duel-swing',String(o.swing[i]));el.style.setProperty('--duel-swing-strong',String(o.strongSwing[i]));el.style.setProperty('--duel-clash-normal',String(o.clashNormal[i]));el.style.setProperty('--duel-clash-strong',String(o.clashStrong[i]));}
  D.artLayout={...o,w,h};
 }
 if(window.ResizeObserver)new ResizeObserver(sizeDuel).observe($('dStage'));
@@ -283,8 +295,8 @@ function frame(el,f,i){
  el.style.setProperty('--duel-bottom',`${-(320-(m[2][i]||310))/320*scale*100}%`);
  el.style.filter=['','grayscale(.3) brightness(.9) contrast(1.05)','sepia(.35) brightness(.85)','grayscale(.55) brightness(.7) contrast(1.2)'][f.hue||0];}
 const wait=ms=>new Promise(r=>setTimeout(r,D&&D.fast?1:ms));
-function strikePose(el,on,strong=false){if(D?.native3d)window.JVCHAR3D?.strike(D.native3d,el.id==="dfR"?1:0,on,strong);el.classList.toggle('strike',on);if(on&&strong)el.dataset.swing='strong';else delete el.dataset.swing;}
-function strikeFx(el,h,clash=false){const sl=$('dSl');sl.className='dslash'+(h==='sp'?' sp':'');sl.dataset.side=clash?'center':el.classList.contains('l')?'l':'r';sl.style.setProperty('--hit-y',{hi:.73,mid:.54,lo:.34,sp:.57}[h]);const pt=D?.native3d&&window.JVCHAR3D?.fx?.(D.native3d,el.id==='dfR'?1:0,h,clash);sl.style.left=pt?pt.left+'%':'';sl.style.bottom=pt?pt.bottom+'%':'';if(pt?.unarmed)sl.classList.add('punch');void sl.offsetWidth;sl.classList.add('go');}
+function strikePose(el,on,strong=false){if(D?.native3d)window.JVCHAR3D?.strike(D.native3d,el.id==="dfR"?1:0,on,strong);el.classList.toggle('strike',on);if(on&&strong)el.dataset.swing='strong';else delete el.dataset.swing;const stage=$('dStage');stage.classList.toggle('duel-clash', $('dfL').classList.contains('strike')&&$('dfR').classList.contains('strike'));}
+function strikeFx(el,h,clash=false){const sl=$('dSl');sl.className='dslash'+(h==='sp'?' sp':'');sl.dataset.side=clash?'center':el.classList.contains('l')?'l':'r';sl.style.setProperty('--hit-y',{hi:.73,mid:.54,lo:.34,sp:.57}[h]);const pt=D?.native3d&&window.JVCHAR3D?.fx?.(D.native3d,el.id==='dfR'?1:0,h,clash);const a=D?.artLayout;sl.style.left=pt?pt.left+'%':!D?.native3d&&a?(50+(clash?0:(el.id==='dfR'?-1:1)*(a.stance-.10*a.human)/a.w*100))+'%':'';sl.style.bottom=pt?pt.bottom+'%':'';if(pt?.unarmed)sl.classList.add('punch');void sl.offsetWidth;sl.classList.add('go');}
 function snd(n,v){try{window.JV?.sfx?.(n,v);}catch(e){}}
 function strikeSound(kind,v){const k=kind==='parry'?'impact_parry':'impact_blade';snd(window.JV?.sfxHas?.(k)?k:kind==='parry'?'melee_clash':'melee_spear',v);}
 function btns(list){const want=tutWant();$('dBtns').innerHTML=list.map(([k,t,help,cl])=>{const other=want&&k!==want,why=other?'연습에서는 안내하는 동작을 선택하세요':k==='sig'?sigText(D.p.sig.desc):help;
