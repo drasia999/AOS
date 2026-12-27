@@ -1,1 +1,1 @@
-v0.40.79 (pirate costumes and ship equipment comparison) 2026-12-27
+v0.40.80 (2D sailing chart compass) 2026-12-27
