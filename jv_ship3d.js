@@ -4,6 +4,9 @@ import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import {BROADSIDE_PORTS} from './jv_ship_broadside_ports.js?v=1';
 import {oarRig} from './jv_sailing_oars.js?v=17a';
+import {sailRequest,sailFile,sailRendered,stableSailBounds} from './jv_ship_sailrig.js?v=2';
+const failedVariants=new Set();
+function visualModelKey(id,rig){const q=sailRequest({fleet:[{id,sailRig:rig}]},0,id),k=q.alternate?q.key:id;return failedVariants.has(k)?id:k;}
 const A='assets/ships/models/',SIZE=256,STEP=15,MAX_FRAMES=128,MAX_MODELS=8;
 const models=new Map(),frames=new Map(),rowFrames=new Map(),broadFrames=new Map(),hullFrames=new Map(),pending=new Map(),wanted=[];
 const ROW_LOW_POWER=()=>globalThis.innerWidth<=768||globalThis.matchMedia?.('(pointer: coarse)').matches||(Number(globalThis.navigator?.deviceMemory)||8)<=4;
@@ -33,16 +36,16 @@ function init(){if(renderer)return true;if(!enabled||failed)return false;
   loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);return true;
  }catch(e){reset(e);return false}
 }
-function load(id){if(!manifest?.has(id)||pending.has(id)||models.has(id)||!init())return;
- const meta=manifest.get(id);pending.set(id,true);loader.load(A+meta.file,g=>{
-  pending.delete(id);const s=g.scene;if(!enabled||failed){disposeScene(s);return}const box=new THREE.Box3().setFromObject(s),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());let m=Math.max(size.x,size.y,size.z);
+function load(id){const base=id.split(':')[0];if(!manifest?.has(base)||pending.has(id)||models.has(id)||!init())return;
+ const meta=manifest.get(base),rig=id.includes(':')?id.split(':')[1]:globalThis.JVSHIPRIGCATALOG?.[base]?.native||'square',q=sailRequest({fleet:[{id:base,sailRig:rig}]},0,base);pending.set(id,true);loader.load(A+sailFile(q,meta),g=>{
+  pending.delete(id);const s=g.scene;if(!enabled||failed){disposeScene(s);return}let box;try{box=stableSailBounds(THREE,q,sailRendered(q,meta,sailFile(q,meta)),new THREE.Box3().setFromObject(s));}catch(e){disposeScene(s);failedVariants.add(id);return;}const size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());let m=Math.max(size.x,size.y,size.z);
   if(!Number.isFinite(m)||m<1e-5){disposeScene(s);return}
   const fit=new THREE.Group();fit.add(s);fit.scale.setScalar(1/m);fit.position.set(-c.x/m,-box.min.y/m,-c.z/m);
   const pivot=new THREE.Group();pivot.add(fit);const axisYaw=size.z>size.x?Math.PI/2:0;
-  let oars=null;try{oars=oarRig(id);if(oars)s.add(oars.group);}catch(e){oars=null;console.warn('Optional oar rig unavailable',id,e);}
+  let oars=null;try{oars=oarRig(base);if(oars)s.add(oars.group);}catch(e){oars=null;console.warn('Optional oar rig unavailable',id,e);}
   models.set(id,{pivot,oars,baseYaw:axisYaw+(Number(meta.yawDegrees)||0)*Math.PI/180,h:size.y/m});
   trim(models,MAX_MODELS,(k,v)=>{root.remove(v.pivot);disposeScene(v.pivot)});
- },undefined,e=>{pending.delete(id);manifest.delete(id);console.warn('Using painted ship fallback',id,e);});
+ },undefined,e=>{pending.delete(id);if(id!==base)failedVariants.add(id);else manifest.delete(base);console.warn('Using existing ship fallback',id,e);});
 }
 function key(id,deg,phase=-1){return id+':'+((Math.round(deg/STEP)*STEP%360)+360)%360+(phase<0?'':':r'+phase)}
 function render(id,deg,k,phase=-1){const v=refresh(models,id);if(!v||!init())return;
@@ -84,7 +87,7 @@ function pump(){if(busy)return;busy=true;requestAnimationFrame(()=>{
 })}
 function frame(id,heading,visual=null){if(!enabled||failed||!manifest?.has(id))return null;
  const budget=rowBudget();if(budget!==lastRowBudget){lastRowBudget=budget;trimRows();}
- const deg=((Math.round(heading/STEP)*STEP%360)+360)%360,v=models.get(id);
+ id=visualModelKey(id,visual?.sailRig);const deg=((Math.round(heading/STEP)*STEP%360)+360)%360,v=models.get(id);
  const phase=v?.oars&&visual?.moving?Math.floor((((Number(visual.time)||0)*.00078)%1+1)%1*OAR_PHASES):-1,k=key(id,deg,phase);
  const exact=getFrame(k);if(exact)return exact;
  if(!v){load(id)}else{const queue=(p)=>{const q=key(id,deg,p);if(!cachedFrame(q)&&!wanted.some(o=>o.k===q)){while(wanted.length>=(v.oars?rowQueueLimit():24))wanted.shift();wanted.push({id,deg,k:q,phase:p});pump();}};if(phase>=0)queue(-1);queue(phase);}
@@ -93,9 +96,9 @@ function frame(id,heading,visual=null){if(!enabled||failed||!manifest?.has(id))r
  return null;
 }
 // The cinematic uses this same loaded model and renderer, separately cached. No gameplay waits or camera changes.
-function broadside(id,side,needPorts=false){
+function broadside(id,side,needPorts=false,rig=null){
  if(!enabled||failed||!renderer)return null;const ports=BROADSIDE_PORTS[id]?.[side]||[];if(needPorts&&!ports.length)return null;if(side!=='port'&&side!=='starboard')return null;
- const k=id+':'+side,ready=refresh(broadFrames,k);if(ready)return needPorts&&!ready.anchors.length?null:ready;const v=refresh(models,id);if(!v||!renderer||!enabled||failed)return null;
+ const modelKey=visualModelKey(id,rig),k=modelKey+':'+side,ready=refresh(broadFrames,k);if(ready)return needPorts&&!ready.anchors.length?null:ready;const v=refresh(models,modelKey);if(!v||!renderer||!enabled||failed)return null;
  const size=512,prior=root.children.slice(),oldRotation=v.pivot.rotation.clone(),oldPosition=camera.position.clone(),oldQuaternion=camera.quaternion.clone(),oldOars=v.oars?.group.visible;
  try{if(v.oars)v.oars.group.visible=false;root.clear();v.pivot.rotation.y=v.baseYaw-(side==='port'?Math.PI:0);root.add(v.pivot);renderer.setSize(size,size,false);
   const target=v.h*.46;camera.position.set(0,target+.28,3.2);camera.lookAt(0,target,0);camera.updateMatrixWorld(true);renderer.render(scene,camera);
@@ -108,5 +111,5 @@ function broadside(id,side,needPorts=false){
  }catch(e){console.warn('Optional naval broadside image unavailable',id);return null;}
  finally{if(v.oars)v.oars.group.visible=oldOars;root.clear();v.pivot.rotation.copy(oldRotation);for(const child of prior)root.add(child);camera.position.copy(oldPosition);camera.quaternion.copy(oldQuaternion);camera.updateMatrixWorld(true);try{renderer.setSize(SIZE,SIZE,false)}catch(_){}}
 }
-function clear(){wanted.length=0;frames.clear();rowFrames.clear();broadFrames.clear();hullFrames.clear();for(const v of models.values())disposeScene(v.pivot);models.clear();root?.clear();}
+function clear(){failedVariants.clear();wanted.length=0;frames.clear();rowFrames.clear();broadFrames.clear();hullFrames.clear();for(const v of models.values())disposeScene(v.pivot);models.clear();root?.clear();}
 window.JVSHIP3D={frame,broadside,clear,get enabled(){return enabled&&!failed},setEnabled(v){enabled=!!v&&!failed;if(!enabled)clear()},status(){return {enabled:enabled&&!failed,models:models.size,frames:frames.size,rowFrames:rowFrames.size,rowBytes:rowBytes(),rowBudget:rowBudget(),queued:wanted.length}}};

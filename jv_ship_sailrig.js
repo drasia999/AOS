@@ -1,14 +1,15 @@
 /* Visual-only exact Hyeopseon sail alternate and bounded cloth/batten/mast flex. No gameplay state writes. */
-const ID='hyeopseon',FILE='hyeopseon-triangle-v2.glb?v=f63044fa7e87',BASE='hyeopseon.glb';
-const refMin=[-.17625203728675842,-.44711416959762573,-.49987098574638367],refMax=[.17569255828857422,.44720572233200073,.499623566865921];
+import './jv_ship_rig_catalog.js?v=1';
+const ID='hyeopseon';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=(lo,hi,x)=>{const t=clamp((x-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
-export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'';const rig=record.id===ship&&record.sailRig==='triangle'?'triangle':'square',supported=ship===ID;return {id:ship,rig,supported,key:ship+':'+rig};}
-export function sailFile(request,meta){return request.supported&&request.rig==='triangle'&&meta?.file===BASE?FILE:meta?.file;}
-export function sailStatus(request,rendered,reason=''){return {id:request.id,requested:request.rig,rendered,supported:request.supported,fallback:request.rig==='triangle'&&rendered!=='triangle',reason};}
-export function sailCaption(s){if(!s)return '';if(s.rendered==='triangle')return ' · 삼각돛';if(s.fallback)return s.supported?' · 삼각돛 원화 불러오기 실패 (기존 돛)':' · 이 함선의 삼각돛 원화 준비 중';return s.supported?' · 사각돛':'';}
-export function stableSailBounds(T,request,rendered,box){if(!request.supported||rendered!=='triangle')return box;
- // The verified V2 GLB preserved exact longitudinal and vertical hull extents. Use original center, not the narrower triangular sail bbox.
- const ok=[1,2].every(i=>Math.abs(box.min.getComponent(i)-refMin[i])<.001&&Math.abs(box.max.getComponent(i)-refMax[i])<.001);if(!ok)throw Error('Triangle model bounds mismatch');return new T.Box3(new T.Vector3(...refMin),new T.Vector3(...refMax));}
+export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'',rig=record.id===ship&&record.sailRig==='triangle'?'triangle':'square',known=globalThis.JVSHIPRIGCATALOG?.[ship],native=known?.native||null,alternate=known?.alternates?.[rig]||null,supported=native===rig||!!alternate;return {id:ship,rig,native,alternate,supported,key:ship+':'+rig};}
+export function sailFile(request,meta){const a=request.alternate;return a&&meta?.file===a.base?a.file:meta?.file;}
+export function sailRendered(request,meta,file){return request.alternate&&file===request.alternate.file&&file!==meta.file?request.rig:request.native||'original';}
+export function sailStatus(request,rendered,reason=''){return {id:request.id,requested:request.rig,native:request.native,rendered,supported:request.supported,fallback:request.rig!==rendered,reason};}
+const rigName=r=>r==='triangle'?'삼각돛':r==='square'?'사각돛':r==='mixed'?'혼합돛':'기존 돛';
+export function sailCaption(s){if(!s)return '';if(!s.fallback)return ' · '+rigName(s.rendered);if(s.reason)return ' · '+rigName(s.requested)+' 원화 불러오기 실패 ('+rigName(s.rendered)+')';return ' · '+rigName(s.requested)+' 성능 적용 · 원화 준비 중 ('+rigName(s.rendered)+')';}
+export function stableSailBounds(T,request,rendered,box){const a=request.alternate;if(!a||rendered!==request.rig)return box;
+ const ok=a.boundAxes.every(i=>Math.abs(box.min.getComponent(i)-a.refMin[i])<.001&&Math.abs(box.max.getComponent(i)-a.refMax[i])<.001);if(!ok)throw Error('Alternate sail model bounds mismatch');return new T.Box3(new T.Vector3(...a.refMin),new T.Vector3(...a.refMax));}
 export function sailWeights(x,y,z){if(y<=-.19)return [0,0];const mast=smooth(-.19,.42,y),cloth=smooth(-.19,-.15,y)*(1-smooth(.355,.40,y))*(1-smooth(.09,.21,Math.abs(z+.01)))*smooth(.015,.035,Math.abs(x));return [mast,cloth];}
 export function buildSailMotion(base,scale,offset,{rig='square'}={}){
  // All deformation in original model coordinates; exact hull region below -.19 untouched.
@@ -22,7 +23,7 @@ export function buildSailMotion(base,scale,offset,{rig='square'}={}){
  }
  return {positions:out,activeVertices:active.length,update};
 }
-export function attachSailMotion(T,g,request,rendered){if(!request.supported||!['square','triangle'].includes(rendered))return null;
+export function attachSailMotion(T,g,request,rendered){if(request.id!==ID||!['square','triangle'].includes(rendered))return null;
  try{g.updateMatrixWorld(true);const meshes=[];g.traverse(o=>{if(o.isMesh)meshes.push(o)});if(meshes.length!==1)return null;const mesh=meshes[0],geometry=mesh.geometry,position=geometry.getAttribute('position');if(!position||geometry.index?.count!==44997||position.count!==(rendered==='triangle'?13664:13660))return null;
   const e=mesh.matrixWorld.elements,sc=[e[0],e[5],e[10]],off=[e[12],e[13],e[14]];if([e[1],e[2],e[4],e[6],e[8],e[9]].some(x=>Math.abs(x)>1e-5)||sc.some(x=>Math.abs(x-.4997472763)>.001)||off.some(x=>Math.abs(x)>.002))return null;
   const base=new Float32Array(position.count*3);for(let i=0;i<position.count;i++){base[i*3]=position.getX(i);base[i*3+1]=position.getY(i);base[i*3+2]=position.getZ(i);}
