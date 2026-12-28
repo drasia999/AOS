@@ -160,6 +160,21 @@
       "id": "shipofline",
       "file": "shipofline.glb",
       "yawDegrees": 180
+    },
+    {
+      "id": "changhaeseong",
+      "file": "changhaeseong.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "byeolgil",
+      "file": "byeolgil.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "manpung",
+      "file": "manpung.glb",
+      "yawDegrees": 0
     }
   ]
 }
