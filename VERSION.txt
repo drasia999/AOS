@@ -1,1 +1,1 @@
-v0.40.101 (Wood-themed sort chooser; .100 prerequisite) 2026-12-29
+v0.40.102 (Visible port refresh and boarding melee; .101 prerequisite) 2026-12-29
