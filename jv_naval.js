@@ -1255,73 +1255,60 @@ function boardVisual(bd,pp,ep){
  if(ratio>=1.35&&lp>=sp)return {kind:'ring',side:large};
  return {kind:'line',side:null};
 }
-function boardActor(u,G,bd,el,fight,sz){
- const {x0,y0,w,h}=G,sg=u.side==='p'?1:-1,fl=u.side==='p'?0:1;
- const lane=(u.lane+.5)/Math.max(1,u.lanes),jitter=((u.jy??.5)-.5)*.026;
- const wing=lane<.5?-1:1,mode=bd.visual||{kind:'line',side:null},adv=mode.side===u.side;
- const depth=bd.dense?u.rank/Math.max(1,(u.ranks||1)-1):null;
- const order=bd.dense?depth*6:Math.min(u.rank,6),ringDepth=bd.dense?depth*4:Math.min(u.rank,4);
- const leadGap=u.ally&&u.ix===1?-.041:0;
- const home=u.rear?(bd.dense?.13-depth*.085:Math.max(.042,.125-order*.027)):u.ally?.265+leadGap:bd.dense?.32-depth*.145:.188-order*.020;
- let dst=u.rear?home:u.ally?.495:bd.dense?.45-depth*.14:u.rank===0?.435:.393-Math.min(u.rank-1,6)*.032;
- let lineY=.625+lane*.285+jitter;
- const baseY=u.rear?.625+lane*.285+jitter:lineY+(u.rank%2)*(bd.dense?.003:.018);
- const t=Math.max(0,el-RT.charge);
- const push=boardEase(t/(RT.impact-RT.charge-240));
- let bend=0,advance=0,face=sg,withdraw=0;
- if(!u.rear&&mode.kind==='ring'){
-  if(adv){
-   // 추가 대열은 두 날개를 펼쳐 적 전열의 옆·뒤를 향한다.
-   const wrap=!u.ally&&(u.rank>0)&&(u.lane===0||u.lane===u.lanes-1||u.rank>=2);
-   if(wrap){
-    dst=.47+ringDepth*.015;advance=.10+ringDepth*.009;
-    const wideY=(wing<0?.61+order*.012:.925-order*.011)+(bd.dense?(lane-.5)*.075:0);
-    bend=wideY-lineY;withdraw=1;
-   }else if(u.ally){dst=.50;lineY=.724+u.ix*.088;}
-   else if(!u.rank){dst=.463;}
-  }else{
-   dst=u.ally?.469:Math.max(.34,.432-order*.025);
-   lineY=.766+(lane-.5)*.16+jitter;
-  }
+// Visual-only local deck vignettes. No board strength, loss, RNG or result changes.
+// One plan per round; casualties retain their last painted ground position.
+const boardClusterCache=new WeakMap();
+function boardClusters(bd,actors,G,sz){
+ let hit=boardClusterCache.get(bd);if(hit?.round===bd.round&&hit.w===G.w&&hit.h===G.h)return hit;
+ const previous=hit?.points;const points=new Map(),groups=[];
+ const live=actors.filter(u=>!u.dead||u.dead===bd.round),by=side=>live.filter(u=>u.side===side&&!u.rear);
+ const P=by('p'),E=by('e'),minimal=Math.min(P.length,E.length);
+ const total=P.length+E.length;
+ const count=Math.max(1,Math.min(24,Math.max(Math.ceil(minimal*.72),Math.ceil(total/8)),Math.ceil(total/2)));
+ const cols=Math.max(1,Math.min(count,Math.ceil(Math.sqrt(count*G.w/G.h*.48)))),rows=Math.ceil(count/cols);
+ const spanX=.84,spanY=.40;
+ const cellX=spanX/cols,cellY=spanY/rows;
+ // All coordinates are normalized relative to the original clipped art panel.
+ for(let i=0;i<count;i++){const row=Math.floor(i/cols),col=i%cols,n=Math.min(cols,count-row*cols);const jx=count>1?Math.sin((i+1)*2.39996)*cellX*.11:0,jy=count>1?Math.cos((i+1)*2.39996)*cellY*.15:0;groups.push({x:.5+(col-(n-1)/2)*cellX+jx,y:.565+(row+.5)*cellY+jy,p:[],e:[]});}
+ for(const side of ['p','e']){const arr=side==='p'?P:E;arr.forEach((u,i)=>groups[(i+(side==='e'&&count>1?1:0))%count][side].push(u));}
+ // Use bounded screen-space offsets; depth stagger keeps independent small groups readable.
+ for(const [gi,g] of groups.entries())for(const side of ['p','e']){
+  const own=g[side],other=g[side==='p'?'e':'p'],sg=side==='p'?1:-1;
+  own.forEach((u,i)=>{
+   const n=own.length,op=other.length,phase=(u.ph||0)/6;
+   const gapX=Math.min(cellX*.27,sz/G.w*.43),gapY=Math.min(cellY*.32,sz/G.h*.36);
+   const turn=(gi%2?-.18:.18),colsLocal=Math.max(1,Math.ceil(Math.sqrt(n*1.3))),r=Math.floor(i/colsLocal),c=i%colsLocal;
+   const used=Math.min(colsLocal,n-r*colsLocal),xoff=(c-(used-1)/2)*Math.min(gapX*.6,cellX*.18),yoff=(r-(Math.ceil(n/colsLocal)-1)/2)*Math.min(gapY*.75,cellY*.22);
+   // A two-person vignette needs distinct vertical silhouette lanes, not overlapping shoulders.
+   const duoY=n===2?(i-.5)*Math.min(cellY*.56,sz/G.h*.70):0;
+   const x=Math.max(.045,Math.min(.955,g.x-sg*gapX+xoff)),y=Math.max(.55,Math.min(.965,g.y+sg*gapY*turn+yoff+duoY));
+   // Arrival differs by actor and vignette, not two simultaneous marching lines.
+   const hx=x-sg*Math.min(cellX*.18,sz/G.w*.8),hy=y+((u.jy??.5)-.5)*Math.min(cellY*.25,.07);
+   points.set(u,{x,y,hx,hy,group:gi,delay:Math.round((gi%5)*48+phase*140),phase,sg,opponents:other});
+  });
  }
- if(!u.rear&&mode.kind==='break'){
-  if(adv){
-   // 소수 정예가 중앙으로 모이고 선봉부터 상대 대열을 통과한다.
-   dst=u.ally?.505:u.rank===0?.475:.422-order*.024;
-   advance=u.ally?.155:u.rank===0?.116:.085;
-   lineY=.766+(lane-.5)*.155+jitter+(u.ally?(u.ix===0?-.027:.028):0);
-  }else{
-   dst=u.ally?.45:Math.max(.30,.43-order*.027);
-   const edge=wing<0?.637:.900;
-   bend=(edge-lineY)*.72;advance=-.085;withdraw=1;
-  }
- }
- if(u.ally&&!u.rear){dst+=leadGap;if(mode.kind==='line')lineY=.720+u.ix*.115;}
- const ends=y0+h*lineY,base=y0+h*(u.ally&&!u.rear?.720+u.ix*.115:baseY);
- const k=u.rear?0:boardEase((el-u.rank*30)/(RT.charge-u.rank*19)),fade=boardEase((el-RT.impact)/(RT.clear-RT.impact));
- const dead=u.dead&&(u.dead<bd.round||!fight||el>=RT.impact);
- const fell=dead&&u.dead===bd.round&&fight&&el<RT.impact+205;
- let x=x0+w*(fl+sg*home),y=base,f=0,shot=-1;
- if(dead){x=x0+w*(fl+sg*(dst+advance));y=ends+bend*h;f=fell?7:8;if(fell)x-=sg*sz*.10;}
- else if(fight&&el<RT.charge&&!u.rear){x+=sg*w*(dst-home)*k;y+=(ends-base)*k;f=u.ally?3:1+Math.floor(el/112+u.lane)%2;}
- else if(fight&&el<RT.impact){
-  // 사수는 출발할 때부터 사격·장전 자세만 취하며 위치를 바꾸지 않는다.
-  const tick=Math.max(0,el-(u.rear?0:RT.charge)-u.lane*67-u.rank*31);
-  const beat=Math.floor(tick/142+(u.rear?0:u.side==='e'?3:0))%8;
+ for(const u of live.filter(v=>v.rear)){const sg=u.side==='p'?1:-1,gi=u.slot%count,g=groups[gi];const x=Math.max(.07,Math.min(.93,g.x-sg*Math.min(cellX*.36,sz/G.w*1.45))),y=Math.max(.46,Math.min(.96,g.y+.02+((u.rank%3)-1)*.045));points.set(u,{x,y,hx:x,hy:y,group:gi,delay:0,phase:(u.ph||0)/6,sg,opponents:g[u.side==='p'?'e':'p']});}
+ for(const u of actors)if(!points.has(u)){const p=previous?.get(u);if(p)points.set(u,{...p,opponents:[]});}
+ hit={round:bd.round,w:G.w,h:G.h,points,groups};boardClusterCache.set(bd,hit);return hit;
+}
+function boardActor(u,G,bd,el,fight,sz,plan){
+ const {x0,y0,w,h}=G,p=plan.points.get(u);
+ if(!p)return {u,x:x0+w*(u.side==='p'?.18:.82),y:y0+h*.91,f:8,dead:true,shot:-1,sg:u.side==='p'?1:-1};
+ const {x,y,hx,hy,delay,phase,sg,opponents}=p;
+ const target=opponents.length?plan.points.get(opponents[(u.slot||0)%opponents.length]):null;
+ const dx=target?target.x-x:sg,face=Math.abs(dx)>.005?Math.sign(dx):sg;
+ const dead=u.dead&&(u.dead<bd.round||!fight||el>=RT.impact),fell=dead&&u.dead===bd.round&&fight&&el<RT.impact+205;
+ let X=x,Y=y,f=0,shot=-1;
+ const arrival=RT.charge+delay,progress=boardEase((el-delay)/Math.max(1,RT.charge));
+ if(dead){f=fell?7:8;}
+ else if(fight&&el<arrival&&!u.rear){X=hx+(x-hx)*progress;Y=hy+(y-hy)*progress;f=el<delay?0:1+Math.floor(el/112+phase*5)%2;}
+ else if(fight&&el<RT.impact&&target){
+  const tick=Math.max(0,el-(u.rear?0:arrival)+phase*420),beat=Math.floor(tick/142)%8;
   f=(u.rear?[3,3,4,5,5,0,0,0]:u.ally?[3,4,5,1,1,1,2,0]:[3,4,5,6,6,6,0,0])[beat];
   if(u.rear){const age=tick%1136-284;if(age>=0&&age<380)shot=age/380;}
-  else{
-   const phase=withdraw&&push>.2&&push<.78;
-   if(phase&&!u.ally)f=advance>0?1+Math.floor(el/112)%2:6;
-   x=x0+w*(fl+sg*(dst+advance*push))+sg*sz*(f===4?.14:f===3?-.06:0);
-   y=ends+bend*h*push;
-   if(mode.kind==='ring'&&adv&&advance>0&&push>.80)face=-sg;
-  }
- }else if(fight&&!u.rear){
-  x=x0+w*(fl+sg*(dst+advance+(home-dst-advance)*fade));y=ends+bend*h+(base-ends-bend*h)*fade;
-  f=fade<1?(u.ally?2:1+Math.floor(el/130)%2):0;
- }
- return {u,x,y,f,dead,shot,sg:face};
+  else{const pulse=f===4?.12:f===3?-.035:0;X+=face*sz/w*pulse;Y+=Math.sin(tick/212+phase*6)*Math.min(sz/h*.035,.008);}
+ }else if(fight&&el>=RT.impact){const fade=boardEase((el-RT.impact)/(RT.clear-RT.impact));if(!u.rear){X=x+(hx-x)*fade*.55;Y=y+(hy-y)*fade*.55;f=fade<1?6:0;}}
+ return {u,x:x0+w*X,y:y0+h*Y,f,dead,shot,sg:face,tx:target?x0+w*target.x:null,ty:target?y0+h*target.y:null};
 }
 function boardArrow(x,y,tx,ty,p){
  const X=x+(tx-x)*p,Y=y+(ty-y)*p-Math.sin(p*Math.PI)*Math.abs(tx-x)*.21;
@@ -1332,7 +1319,9 @@ function boardArrow(x,y,tx,ty,p){
 function drawBoardPeople(bd,G,el,fight){
  const {x0,y0,w,h}=G,d=devicePixelRatio,sz=Math.min(h*.185,w*.095)*(bd.dense?Math.sqrt(40/bd.actorCountMax):1);
  for(const a of bd.allies||[])if(!a.ready&&a.im.ok)a.ready=!!(a.im.naturalWidth>=9&&a.im.naturalWidth%9===0);
- const people=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready)).map(u=>boardActor(u,G,bd,el,fight,sz))
+ const actors=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready));
+ const plan=boardClusters(bd,bd.units.concat(bd.allies||[]),G,sz);
+ const people=actors.map(u=>boardActor(u,G,bd,el,fight,sz,plan))
   .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||(a.u.ally?1:0)-(b.u.ally?1:0)||a.y-b.y);
  boardSoundFrame(bd,G,el,people);
  cx.save();cx.beginPath();cx.rect(x0+2,y0+h*.254,w-4,h*.742);cx.clip();
@@ -1353,9 +1342,9 @@ function drawBoardPeople(bd,G,el,fight){
   if(u.ally)cx.filter='saturate(.90)';
   cx.drawImage(im,f*cw,0,cw,ih,-anchor*scale,-foot*scale,cw*scale,ih*scale);cx.restore();
  }
- for(const {u,x,y,shot,sg} of people)if(shot>=0){const origin=window.JVCHAR3D?.boardArrowOrigin?.(bd,u);boardArrow(origin?.x??x+sg*sz*.24,origin?.y??y-sz*.51,x+sg*w*.46,y-sz*.25,shot);}
+ for(const {u,x,y,shot,sg,tx,ty} of people)if(shot>=0&&tx!==null){const origin=window.JVCHAR3D?.boardArrowOrigin?.(bd,u);boardArrow(origin?.x??x+sg*sz*.24,origin?.y??y-sz*.51,tx,ty-sz*.25,shot);}
  if(fight&&el>=RT.charge&&el<RT.impact)for(const {u,x,y,f,sg} of people){
-  if(u.rear||u.rank||f!==4)continue;
+  if(u.rear||f!==4)continue;
   const X=x+sg*sz*.32,Y=y-sz*.45;
   cx.strokeStyle='#fff0acbd';cx.lineWidth=Math.max(1,d);cx.beginPath();cx.moveTo(X-sz*.045,Y);cx.lineTo(X+sz*.045,Y);cx.moveTo(X,Y-sz*.048);cx.lineTo(X,Y+sz*.048);cx.stroke();
  }
