@@ -1,1 +1,1 @@
-v0.40.97 (Compact port UI; continuous 3D sailing, legendary FX/oars, Yi adjacent movement) 2026-12-29
+v0.40.98 (Compact secondary UI and legendary ships; cumulative .97) 2026-12-29

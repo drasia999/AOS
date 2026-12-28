@@ -386,8 +386,8 @@ function legendHTML(){
  const times=Object.entries(S().tt||{}).filter(([,day])=>day!=null);
  const timeRows=times.map(([id,day])=>{const person=window.JVCOMP?.C?.[id]?.ko||'관련 인물 미등록',name=window.JVTT?.nameOf(id)||'이름 미등록 보구';return '<div class="sl"><span class="nm"><b>'+name+'</b><br><small class="capt">'+person+' · '+J().dateStr(day)+' 발견</small></span></div>';}).join('');
  return '<div class="pc"><h4>🏺 전설 장비·보물 <small class="capt">보유 '+owned.size+'/'+defs.length+'</small></h4><p class="capt">장착한 인물·배와 창고 위치를 보여줘요. 이름 옆 ⓘ를 누르면 효과를 볼 수 있어요.</p>'+(rows||'<p>아직 얻은 전설 장비·보물이 없어요.</p>')+(other.length?'<details class="legend-more"><summary>미획득 목록 '+other.length+'개</summary>'+unowned+'</details>':'')+'</div><div class="pc"><h4>⏳ 시간의 보구 <small class="capt">발견 '+times.length+'개</small></h4><p class="capt">동료의 인연 이야기에 쓰여요. 장착하거나 팔 수 있는 물건이 아니에요.</p>'+(timeRows||'<p>아직 발견한 시간의 보구가 없어요.</p>')+'</div>';}
-function pplHTML(){let h=`<p class="capt">칸을 누르면 그 장비의 능력치·효과가 보여요. 빈 칸을 누르면 물건을 골라요.</p><div class="ppl">`;
- for(const w of party()){const pid=w==='hero'?S().hero:w,person=window.JVCOMP?.C?.[pid],face=window.JVRC?.srcOf?.(person,pid)||`${A0}portraits/jv_pt_${pid}.webp`,faceAttr=window.JVRC?.portraitAttrs?.(person,pid)||'';
+function pplHTML(){const people=party();if(!people.includes(pw))pw=people[0];let h=`<nav class="jv-person-picker" aria-label="장비 인물 선택">${people.map(w=>`<button class="btn sm${pw===w?' main':''}" data-iperson="${w}" aria-pressed="${pw===w}">${nameOf(w)}</button>`).join('')}</nav><div class="ppl jv-person-single">`;
+ for(const w of people.filter(w=>w===pw)){const pid=w==='hero'?S().hero:w,person=window.JVCOMP?.C?.[pid],face=window.JVRC?.srcOf?.(person,pid)||`${A0}portraits/jv_pt_${pid}.webp`,faceAttr=window.JVRC?.portraitAttrs?.(person,pid)||'';
   h+=`<div class="pc${pw===w?' on':''}"><h4><img src="${face}" ${faceAttr} onerror="this.style.visibility='hidden'">${nameOf(w)}</h4>${bodyHTML(w)}`;
   if(pick&&pick[0]===w){const L2=st().bag.filter(x=>IT[x.id].slot===pick[1]&&!(x.on&&x.on.w===w));h+=`<div style="margin-top:4px"><small class="capt">${SLOTN[pick[1]]} 고르기:</small> ${L2.length?L2.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${w}">${nm(x)}${x.on?' · '+nameOf(x.on.w)+' 장착 중':''}</button>`).join(''):`<small>가진 ${SLOTN[pick[1]]}이(가) 없어요</small>`}</div>`;}
   h+='</div>';}
@@ -484,9 +484,10 @@ function shopHTML(p){const s=S();const yard=J().yardGrade?J().yardGrade(p):1;let
  sec('🧍 인물 장비·🎒 소지품',shopList(p,false));
  if(yard>0)sec(`⚓ 배 장비 (조선소 ${yard}등급)`,shopList(p,true));else h+='<p class="capt">⚓ 배 장비는 조선소가 있는 항구에서 팔아요.</p>';
  return h;}
-function click(e){if(e.target===box)return close();const b=e.target.closest('[data-it],[data-isel],[data-ion],[data-ioff],[data-isell],[data-ibuy],[data-ipick]');if(!b)return;const d=b.dataset;
+function click(e){if(e.target===box)return close();const b=e.target.closest('[data-it],[data-isel],[data-ion],[data-ioff],[data-isell],[data-ibuy],[data-ipick],[data-iperson]');if(!b)return;const d=b.dataset;
  if((d.ion||d.ioff||d.isel||d.isell)&&lockWhy())return J().toast('🔒 '+lockWhy(),2400);
  if(d.it){if(d.it==='x')return close();tab=d.it;sel=null;pick=null;J().sfx&&J().sfx('ui_page',.5);}
+ else if(d.iperson&&party().includes(d.iperson)){pw=d.iperson;pick=null;sel=null;}
  else if(d.isel!=null)sel=+d.isel||null;
  else if(d.ion){const [u,tg]=d.ion.split(':');equip(+u,tg);sel=null;pick=null;}
  else if(d.ioff)unequip(+d.ioff);
@@ -549,7 +550,7 @@ function ivHTML(){const w=IV.w,e=eqOf(w),cur=e[IV.sl];const L=st().bag.filter(x=
  if(sel){const rows=ivCmp(w,cur,sel);h+=`<div class="cmp">${rows.map(([k,a,b])=>`<div><b>${k}</b><span>${a} → <b>${b}</b> <span class="${b>a?'pos':b<a?'neg':''}">${b>a?'+':''}${b-a}</span></span></div>`).join('')||'<div><span>숫자로 바뀌는 능력치는 없어요 (특수 효과만)</span></div>'}</div>`;}
  h+=lk?`<p class="lock">🔒 ${lk}</p>`:currentLocked?'<p class="lock">🔒 이 칸은 잠겨 있어요. 먼저 자물쇠를 여세요.</p>':sourceLocked?'<p class="lock">🔒 원래 장비 칸의 자물쇠를 먼저 여세요.</p>':'';
  h+=`<div class="act">${sel?`<button class="b pri" data-ivdo="eq" ${lk||currentLocked||sourceLocked?'disabled':''}>${sel.on?'옮겨 장착':cur?'교체':'장착'}</button>`:''}${cur?`<button class="b" data-ivdo="off" ${lk||currentLocked?'disabled':''}>해제</button>`:''}</div></section></div>`;
- h+=`<section class="fleet"><b>빈 칸 자동장착</b> <span class="kicker" style="color:#e0d5bd">대상 장수 등급:</span><button class="b" data-ivauto="L" ${lk?'disabled':''}>전설만</button><button class="b" data-ivauto="E" ${lk?'disabled':''}>에픽만</button><button class="b" data-ivauto="LE" ${lk?'disabled':''}>전설 + 에픽</button><span style="width:10px"></span><button class="b" data-ivauto="ship" ${shipAutoWhy()?'disabled':''}>⚓ 배 빈 칸 자동장착</button><small style="color:#e0d5bd">이미 낀 장비와 잠긴 칸은 그대로 두고, 아무도 안 쓰는 장비만 열린 빈 칸에 넣어요. 장수 등급 기준이고 장비 등급으로 거르지 않아요 (주인공은 에픽에 들어가요).</small></section>`;
+ h+=`<details class="fleet jv-iv-auto"><summary>빈 칸 자동장착</summary><b>빈 칸 자동장착</b> <span class="kicker" style="color:#e0d5bd">대상 장수 등급:</span><button class="b" data-ivauto="L" ${lk?'disabled':''}>전설만</button><button class="b" data-ivauto="E" ${lk?'disabled':''}>에픽만</button><button class="b" data-ivauto="LE" ${lk?'disabled':''}>전설 + 에픽</button><span style="width:10px"></span><button class="b" data-ivauto="ship" ${shipAutoWhy()?'disabled':''}>⚓ 배 빈 칸 자동장착</button><small style="color:#e0d5bd">이미 낀 장비와 잠긴 칸은 그대로 두고, 아무도 안 쓰는 장비만 열린 빈 칸에 넣어요. 장수 등급 기준이고 장비 등급으로 거르지 않아요 (주인공은 에픽에 들어가요).</small></details>`;
  return h+`<p class="status" role="status" aria-live="polite">${IV.msg||''}</p></div>`;}
 function ivDraw(){let d=document.getElementById('jvInv');if(!d){invCss();css2();d=document.createElement('div');d.id='jvInv';document.body.appendChild(d);d.addEventListener('click',ivClick);}const old=d.style.display==='none'?null:d.querySelector('.jv-inv'),y=old?.scrollTop||0,l=old?.querySelector('.eligible')?.scrollTop||0,x=old?.querySelector('.ppl')?.scrollLeft||0;
  const leave=old?.dataset.slot===IV.sl;

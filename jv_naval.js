@@ -810,7 +810,7 @@ const WP={hyeopseon:{p:'two',w:['arrow','row'],t:'nimble'},jounseon:{p:'two',w:[
  korakora:{p:'two',w:['ram','row'],t:'manyoars'},dhow:{p:'two',w:['naphtha','wind'],t:'lateen'},sambuk:{p:'two',w:['smoke'],t:'lateen'},cog:{p:'two',w:['cxbow'],t:'castle'},
  galley:{p:'two',w:['ram','push'],t:'oarship'},caravel:{p:'two',w:['chain','wind'],t:'lateen'},carrack:{p:'three',w:['cxbow','shield'],t:'castle'},pinnace:{p:'two',w:['chain','spin'],t:'nimble'},
  galleon:{p:'five',w:['chain','mortar'],t:'thick'},galleass:{p:'five',w:['ram','row'],t:'oarship'},fluyt:{p:'two',w:['smoke'],t:'cargo'},indiaman:{p:'five',w:['chain','hot'],t:'armedmer'},
- frigate:{p:'five',w:['chain','wind'],t:'fastsail'},shipofline:{p:'line',w:['hot','mortar'],t:'tier3'},cheolli:{p:'three',w:['smoke','wind'],t:'far'},yeoldu:{p:'line',w:['dragon','hwacha','flag'],t:'crane'}};
+ frigate:{p:'five',w:['chain','wind'],t:'fastsail'},shipofline:{p:'line',w:['hot','mortar'],t:'tier3'},cheolli:{p:'three',w:['smoke','wind'],t:'far'},yeoldu:{p:'line',w:['dragon','hwacha','flag'],t:'crane'},changhaeseong:{p:'three',w:[],t:null},byeolgil:{p:'two',w:[],t:null},manpung:{p:'two',w:[],t:null}};
 const PATK={two:'💥×2 2연사',three:'💥×3 3연사',five:'💥×5 5연속 일제 사격',line:'🎇 전열 일제 사격'};
 // 고유 특성: dodge 적 명중 −, armor 받는 피해 ×, crewArm 선원 피해 ×, mel 백병 ×, hookDef 갈고리 막기, hookAtk 갈고리 걸기, mp 이동 +, noHead 맞바람 손해 없음, oars 바람 무시, freeTurn 공짜 돌기, acc 명중 +, rng 사거리 +, fleetAcc 우리 배 모두 명중 +, fireShort 불 1턴 짧게
 const TR={nimble:{ko:'작고 날쌤',d:'적 명중 −15%',dodge:.15},cargo:{ko:'짐배',d:'선원 피해 −15%',crewArm:.85},jmarine:{ko:'조선 수군',d:'백병 +10%',mel:1.1},tall:{ko:'높은 판옥',d:'적 갈고리 −30%',hookDef:.3},
@@ -1032,7 +1032,7 @@ function boardOutcome(bd,c0,attacker){
 // 나포 기준은 출전 직전 실제 함대의 일반 티어 평균(반올림). 임시 왕명 호위선 제외.
 function captureShipTier(id){return (typeof SHIP_GRADE!=='undefined'&&SHIP_GRADE[id])||5;}
 function captureFleetTier(fleet=S()?.fleet||[]){const own=fleet.filter(f=>!f.escort&&J().SHIP[f.id]);return own.length?Math.round(own.reduce((n,f)=>n+captureShipTier(f.id),0)/own.length):1;}
-function captureChance(id,tier=B?.captureTier??captureFleetTier()){const d=captureShipTier(id)-tier;return d<0?.50:d===0?.25:d===1?.10:.01;}
+function captureChance(id,tier=B?.captureTier??captureFleetTier()){if(window.JVLEGENDSHIPS?.isReserved(id))return 0;const d=captureShipTier(id)-tier;return d<0?.50:d===0?.25:d===1?.10:.01;}
 function settleBoard(p,e,res,c0,Q){
  const [x,y]=px(e.q,e.r);
  if(res==='p'&&!e.gone){const chance=captureChance(e.id),captured=Math.random()<chance;e.gone=captured?'captured':'surrendered';B.st.boarded.push(e);B.st.board++;if(captured){B.st.cap.push(e);if(!Q)sfx('jingle_title',.7);log(`🏴 ${e.ko} 나포 성공! (확률 ${Math.round(chance*100)}%)`);addFloat(x,y,'나포!','#ffe27a');}else{log(`🏳 ${e.ko} 항복 · 나포 실패 (확률 ${Math.round(chance*100)}%)`);addFloat(x,y,'항복 · 나포 실패','#e7d8b4');}}
@@ -2011,7 +2011,7 @@ function trophyShip(e,old){return {id:e.id,hp:Math.max(.2,Math.min(1,e.hp/e.hpMa
 // Read-only capture presentation: canonical yard stats, not the enemy officer's skill or fleet aggregate.
 const prizeEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const prizeNum=v=>Number.isFinite(v)?Math.round(v*10)/10:'—';
-function prizeBase(id){const sh=J().SHIP[id];if(!sh)return null;const legend=id==='baochuan'||id==='yeoldu',g=typeof SHIP_GRADE!=='undefined'?SHIP_GRADE[id]:null;
+function prizeBase(id){const sh=J().SHIP[id];if(!sh)return null;const legend=id==='baochuan'||id==='yeoldu'||window.JVLEGENDSHIPS?.isLegend(id),g=typeof SHIP_GRADE!=='undefined'?SHIP_GRADE[id]:null;
  return {sh,legend,tier:legend?'전설':g?g+'티어':'특별 선박',rank:legend?6:(g||0),role:typeof SHIP_ROLE_KO!=='undefined'&&SHIP_ROLE_KO[sh.role]?SHIP_ROLE_KO[sh.role]:typeof shipRoleLabel==='function'?shipRoleLabel(sh):sh.role,speed:sh.spd,turn:sh.turn,wind:sh.up,hull:J().shipMaxHP(sh),crew:J().crewMax(sh),cargo:typeof cap==='function'?cap(sh):null,guns:sh.guns};}
 function prizeTier(id,b=prizeBase(id)){return '<span class="nprize-tier">'+(typeof tierBadge==='function'?tierBadge(id):'')+prizeEsc(b?.tier||'등급 미상')+'</span>';}
 function prizeStats(e){const b=prizeBase(e.id);if(!b)return '<b>'+prizeEsc(e.ko)+'</b><small> · 선박 정보 없음</small>';
@@ -2042,7 +2042,7 @@ function battleResult(){
 }
 function swapFit(e,i){
  const s=S(),r=B.result,old=s.fleet[i];
- if(!old||!J().SHIP[old.id]||!J().SHIP[e.id]||old.escort||r.added.has(old))return {why:'교체할 수 없는 배예요.'};
+ if(!old||!J().SHIP[old.id]||!J().SHIP[e.id]||old.escort||r.added.has(old)||window.JVLEGENDSHIPS?.isReserved(e.id)||window.JVLEGENDSHIPS?.isLegend(old.id))return {why:'교체할 수 없는 배예요.'};
  // FS와 직책 계산은 표본 함대의 키/직책도 정리하므로 복사본으로만 미리 계산한다.
  const fleet=s.fleet,p=s.fpost,ship=s.ship,itm=s.itm,n=itm?.n;
  const next=fleet.map((f,j)=>j===i?{...trophyShip(e,f),k:'captured-preview:'+i+':'+e.id}:{...f,posts:{...(f.posts||{})}});
@@ -2058,7 +2058,7 @@ function prizeSwap(e,ci,i=null){
  const r=B.result,s=S(),label=(f,j)=>(j===0?'기함 · ':(j+1)+'번 배 · ')+J().SHIP[f.id].ko;
  const old=i==null?null:s.fleet[i],fit=old?swapFit(e,i):null;
  const rows=s.fleet.map((f,j)=>{
-  const why=f.escort?'왕명 호위선':r.added.has(f)?'이번 전투의 나포선':'';
+  const why=f.escort?'왕명 호위선':r.added.has(f)?'이번 전투의 나포선':window.JVLEGENDSHIPS?.isLegend(f.id)?'한정 전설선':'';
   return '<div class="nprize-swap">'+prizeTier(f.id)+' <b>'+prizeEsc(label(f,j))+'</b> <small>내구 '+Math.round((f.hp??1)*100)+'%</small> '+(why?'<small>'+why+' · 교체 불가</small>':'<button class="btn sm" data-n="swapPick" data-ci="'+ci+'" data-fi="'+j+'">이 배 선택</button>')+'</div>';
  }).join('');
  r.choice=old?{ci,i,old}:null;
@@ -2070,17 +2070,17 @@ function prizeClick(t,k){
  const s=S(),r=B.result;if(k==='prizeSort'){const key=t.dataset.sort;if(Object.prototype.hasOwnProperty.call(PRIZE_SORT,key)){const y=document.querySelector('#nPop .nprize-result-body')?.scrollTop||0;r.capSort=key;battleResult();const card=document.querySelector('#nPop .nprize-result-body');if(card){card.scrollTop=y;card.querySelector('[data-n=prizeSort][aria-pressed=true]')?.focus({preventScroll:true});}}return;}if(k==='swapCancel'){r.choice=null;battleResult();return;}
  if(k==='swapConfirm'){
   const pick=r.choice;if(r.res!=='win'||!pick||s.fleet[pick.i]!==pick.old)return;
-  const e=r.cap[pick.ci];if(!e||e.taken)return;const fit=swapFit(e,pick.i);if(fit.why)return prizeSwap(e,pick.ci,pick.i);
+  const e=r.cap[pick.ci];if(!e||e.taken||window.JVLEGENDSHIPS?.isReserved(e.id))return;const fit=swapFit(e,pick.i);if(fit.why)return prizeSwap(e,pick.ci,pick.i);
   if(window.JVSUP)JVSUP.sync();
   const f=trophyShip(e,pick.old);s.fleet[pick.i]=f;e.taken=1;r.added.add(f);r.choice=null;
   if(window.JVSUP){s.supSig=null;JVSUP.sync();}if(window.JVITEM)JVITEM.norm();if(window.JVPOST)JVPOST.norm();J().FS();crewSync();
   toast(J().SHIP[pick.old.id].ko+' 대신 '+e.ko+'를 함대에 넣었어요',2200);sfx('ui_levelup',.6);battleResult();return;
  }
- if(!['take','swap','swapPick'].includes(k))return;const ci=Number(t.dataset.ci),e=r.cap[ci];if(!e||e.taken)return;
+ if(!['take','swap','swapPick'].includes(k))return;const ci=Number(t.dataset.ci),e=r.cap[ci];if(!e||e.taken||window.JVLEGENDSHIPS?.isReserved(e.id))return;
  if(k==='take'){if(s.fleet.length>=fleetLimit())return;const f=trophyShip(e);e.taken=1;s.fleet.push(f);r.added.add(f);sfx('ui_levelup',.6);battleResult();}
  else if(r.res==='win')prizeSwap(e,ci,k==='swapPick'?Number(t.dataset.fi):null);
 }
-function finish(){cinemaHook('close','battle finished');boardSoundStop();if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
+function finish(){cinemaHook('close','battle finished');boardSoundStop();if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken&&!window.JVLEGENDSHIPS?.isReserved(e.id))sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
  cancelAnimationFrame(raf);scr.classList.remove('on','quick-sea');const cb=onDoneCb;const res=B.over;B=null;playSet(1);pop('');
  try{J().autosave();}catch(e){}if(cb)cb(res,r);}
 // ---------- 시작 ----------

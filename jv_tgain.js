@@ -242,7 +242,7 @@ function trainingScene(p){
 html[data-training-paused] .jv-training-actor,html[data-training-paused] .jv-training-fighter{animation-play-state:paused!important}
 `;document.head.appendChild(css);
  const v=()=>document.documentElement.toggleAttribute('data-training-paused',document.hidden);v();document.addEventListener('visibilitychange',v);}
-function innHTML(p){const s=init();let h=window.JVSK?'<div class="pcard"><small>'+JVSK.capInfo()+' · 수련서의 특성 학습은 별개예요.</small></div>':'';const st=stockAt(p);
+function innHTML(p){const s=init();let h='';const guide=window.JVSK?'<details class="jv-training-help"><summary>숙련·수련 안내</summary><p>'+JVSK.capInfo()+' · 수련서의 특성 학습은 별개예요. 인물 → 특성에서 책을 장착한 뒤 항해하며 배워요.</p></details>':'';const st=stockAt(p);
  if(st.length&&window.JVSHOPGRID?.render){
   const manuals=st.map(t=>{const x=T()[t]||[t,'','',0],tr=tier(t),have=s.tlearn.filter(l=>l.t===t).length,pr=JV.NY(price(t));
    const detail=`<p class="sg-manual-effect"><span class="tg ${tr==='중'?'m':''}">${tr}급</span> <b>${x[1]}</b> · ${x[2]}</p><dl class="sg-manual-facts"><div><dt>수련 기간</dt><dd>${NEED[tr]}일</dd></div><div><dt>가격</dt><dd>${pr}</dd></div><div><dt>보유</dt><dd>${have}권</dd></div></dl>`;
@@ -256,7 +256,7 @@ function innHTML(p){const s=init();let h=window.JVSK?'<div class="pcard"><small>
   h+='</div></div>';}
  for(const [,tid,who] of MASTERS.filter(m=>m[0]===p.ko)){const x=T()[tid]||[tid,'','',0];const done=s.trm[tid];const si=CATST[x[1]]??2;const [bn,bv]=bestStat(si);
   h+=`<div class="pcard"><b>🧑‍🏫 스승의 시험 — ${who}</b> <span class="tg h">상급</span><br><small>희귀 특성 「${x[0]}」(${x[1]}) · ${x[2]}<br>조건: 일행 중 누군가의 ${STN[si]} ${MTH} 이상 (지금 가장 높은 사람: ${bn} ${bv})</small><div class="row" style="gap:4px">${done?'<span class="tag">이미 받았어요</span>':`<button class="btn sm${bv>=MTH?' main':' dis'}" data-trm="${tid}">시험 보기</button>`}</div></div>`;}
- return h?'<div class="jv-training-layout"><div class="jv-training-books">'+h+'</div>'+trainingScene(p)+'</div>':h;}
+ return '<div class="jv-training-layout"><div class="jv-training-books">'+guide+(h||'<p>이 항구에서 구할 수 있는 수련서나 스승의 시험이 없어요.</p>')+'</div>'+trainingScene(p)+'</div>';}
 document.addEventListener('click',e=>{const s=S();if(!s)return;init();
  const b=e.target.closest('[data-tbuy]');if(b){const t=b.dataset.tbuy;if(s.gold<price(t)){JV.toast('돈이 모자라요');return;}s.gold-=price(t);s.tlearn.push({t,xp:0,who:null});JV.sfx('port_coins');
   JV.toast(`수련서 「${nm(t)}」을(를) 샀어요. 인물 창 → 특성에서 누군가의 칸에 끼워 두세요 (${NEED[tier(t)]}일 항해하면 익힘)`,3600);JV.autosave();JV.portUI(JV.curTab);return;}

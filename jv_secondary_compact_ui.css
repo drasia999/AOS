@@ -1,0 +1,105 @@
+/* Stage 2: presentation only; keep underlying native transaction actions. */
+#panelIn .jv-save-primary{padding:7px 9px;border:1px solid #a68c61;border-radius:7px;background:#f7ecd6}
+#panelIn .jv-save-primary .grow{margin:3px 0;padding:5px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#panelIn .jv-save-primary .grow .btn{min-height:40px}
+.jv-save-manager{padding:10px!important;overscroll-behavior:contain}
+.jv-save-manager .jv-save-head{position:sticky;top:0;background:#f7ecd6;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #a58a60;padding:4px}
+.jv-save-manager .jv-save-head h3{margin:0}
+.jv-save-manager :is(.jv-save-help,.jv-save-old){border:1px solid #b8a079;border-radius:6px;padding:4px;margin:5px 0}
+.jv-save-manager summary{min-height:38px;padding:7px;box-sizing:border-box;cursor:pointer;font-weight:bold}
+.jv-save-manager [data-save-key]{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto}
+.jv-save-manager [data-save-key]>div{min-width:0!important;overflow-wrap:anywhere}
+.jv-save-manager button{min-height:36px}
+#panelIn .jv-training-help{padding:6px;border:1px solid #b99665;border-radius:5px;margin:0 0 6px;background:#211a14c0}
+#panelIn .jv-training-help summary{font-weight:700;min-height:36px;cursor:pointer;box-sizing:border-box;padding:6px}
+#panelIn .jv-training-help p{margin:3px 0;color:#f9e8cb}
+#panelIn .qt-shop .qt-heading.qt-hero,#panelIn .qt-hero-inner{min-height:86px!important}
+#panelIn .qt-shop .qt-hero-inner{padding:8px 12px}
+#panelIn .qt-shop .qt-help{padding:3px 7px;margin:3px 0}
+#panelIn .qt-shop .qt-help summary{min-height:38px;box-sizing:border-box}
+#panelIn .qt-shop>[data-qt-section]>summary{min-height:38px;box-sizing:border-box}
+#charw .jv-char-extra{border:1px solid #b9a77f;border-radius:5px;padding:3px 6px;margin:3px 0;background:#faefd9;color:#392c1e}
+#charw .jv-char-extra>summary{font-size:13px;padding:5px 1px;min-height:32px;box-sizing:border-box;cursor:pointer;font-weight:700}
+#charw .jv-char-post{flex:none}
+#charw .cbody{min-height:0}
+#jvItm .iw{box-sizing:border-box;padding:clamp(9px,2vw,26px);min-height:0}
+#jvItm .ib{min-height:0}
+#jvItm .iw header{gap:4px}
+#jvItm .iw header h3{font-size:16px}#jvItm .iw header .btn{min-height:36px}
+#jvItm .jv-person-picker{display:flex;overflow-x:auto;gap:4px;padding:4px;overscroll-behavior:contain}
+#jvItm .jv-person-picker>button{flex:none;min-height:40px}
+#jvItm .ppl.jv-person-single{display:block;max-width:570px;margin:0 auto}
+#jvInv .jv-inv{box-sizing:border-box;max-height:96dvh}
+#jvInv .jv-inv .jv-iv-auto{display:block;padding:7px 12px}
+#jvInv .jv-iv-auto>summary{cursor:pointer;padding:5px;min-height:36px;box-sizing:border-box}
+#jvInv .jv-iv-auto>button{margin:3px}
+#jvInv .jv-iv-auto>small{display:block}
+@media(max-width:620px) and (orientation:portrait){
+ #jvInv .jv-inv .mast{padding:5px 7px;gap:6px}
+ #jvInv .jv-inv .sheet{gap:5px;padding:5px;grid-template-columns:1fr}
+ #jvInv .jv-inv .pane{padding:6px}
+ #jvInv .jv-inv .pane:first-child{display:grid;grid-template-columns:minmax(102px,0.7fr) minmax(0,1.3fr);gap:2px 6px;align-items:center}
+ #jvInv .jv-inv .pane:first-child>.kicker,#jvInv .jv-inv .pane:first-child>h3{grid-column:1/-1;margin:0}
+ #jvInv .jv-inv .pane:first-child>.invFigure{grid-column:1;grid-row:3/7;align-self:stretch;min-width:0}
+ #jvInv .jv-inv .pane:first-child>.gear-slot-row{grid-column:2;margin:0}
+ #jvInv .jv-inv .pane:first-child>.gear-slot-row>.slot{min-height:42px;margin:0;padding:3px;gap:3px}
+ #jvInv .jv-inv .pane:first-child>.gear-slot-row>.slot .side{display:none}
+ #jvInv .jv-inv .pane:first-child>.gear-slot-row>.slot .iic{width:26px!important;height:26px!important}
+ #jvInv .jv-inv .eligible{max-height:150px}
+ #jvInv .jv-inv .act{margin-top:4px}
+ #jvItm .iw header .btn{font-size:12px;padding:4px 6px}
+ #charw .cbust{height:20dvh}
+}
+@media(orientation:landscape) and (max-height:460px){
+ #panelIn .qt-shop .qt-heading.qt-hero,#panelIn .qt-hero-inner{min-height:62px!important}
+ #jvInv .jv-inv .mast{padding:4px 8px;gap:4px}
+ #jvInv .jv-inv .sheet{grid-template-columns:minmax(165px,1fr) minmax(180px,1fr) minmax(130px,.8fr);gap:5px;padding:5px}
+ #jvInv .jv-inv .compare{grid-column:auto}
+ #jvInv .jv-inv .pane{padding:5px}
+ #jvInv .jv-inv .eligible{max-height:150px}
+ #jvInv .jv-inv .slot,#jvInv .jv-inv .item{min-height:40px;padding:3px;gap:3px}
+ #jvInv .jv-inv .side{display:none}
+ #jvInv .jv-inv .mast img{width:32px;height:32px}
+ #charw .jv-char-extra>summary{min-height:25px;padding:3px}
+}
+@media(pointer:coarse){.jv-save-manager button,#jvItm .iw header .btn,#jvItm .jv-person-picker>button,#charw .jv-char-extra>summary{min-height:44px}}
+/* Higher specificity than pre-existing painted equipment skin. The third
+   empty rack is not a third pane: give candidate and comparison that width. */
+@media(min-width:650px) and (orientation:landscape){
+ body #jvInv .jv-inv .sheet:not(:has(.eligible>.item:nth-child(3))){grid-template-columns:minmax(245px,.9fr) minmax(0,1.1fr)}
+}
+@media(max-width:620px) and (orientation:portrait){
+ body #jvInv .jv-inv .sheet>.pane:first-child{grid-template-columns:minmax(100px,.78fr) minmax(0,1.22fr);align-items:center;gap:2px 5px;padding:7px 6px}
+ body #jvInv .jv-inv .sheet>.pane:first-child>.invFigure{grid-column:1;grid-row:3/span 4;align-self:center}
+ body #jvInv .jv-inv .sheet>.pane:first-child>.gear-slot-row{grid-column:2;margin:0}
+ body #jvInv .jv-inv .sheet>.pane:first-child>.gear-slot-row>.slot{min-height:41px;padding:2px;gap:3px}
+ body #jvInv .jv-inv .sheet>.pane:first-child>.gear-slot-row>.slot .iic{width:34px!important;height:34px!important;zoom:.82}
+ body #jvInv .jv-inv .sheet>.pane:first-child .invFigure .bfig{width:100%;max-width:136px}
+ body #jvInv .jv-inv .sheet>.pane:first-child .invFigure :is(button,.gear-slot-lock){display:none}
+ body #jvInv .jv-inv .sheet>.pane:first-child .invFigure .unitFigure{aspect-ratio:4/5}
+ body #jvInv .jv-inv .pane{padding:9px 7px}
+ body #jvInv .jv-inv .eligible{max-height:135px}
+ body #jvInv .jv-inv .mast{padding:5px 7px;gap:4px}
+ body #jvInv .jv-inv .mast .ppl button{min-height:36px}
+}
+body:has(dialog.jv-save-manager[open]) #panelIn .jv-port-info-sheet{visibility:hidden}
+body:has(#jvInv[style*="display: flex"]) #jvHudLayout{visibility:hidden}
+#panelIn .jv-training-layout{grid-template-columns:minmax(230px,42%) minmax(0,1fr)}
+#panelIn .jv-training-books .sg-grid{grid-template-columns:repeat(auto-fill,minmax(min(54px,100%),1fr));gap:4px}
+#panelIn .jv-training-books .sg-slot{max-width:68px}
+#panelIn .qt-shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#panelIn .qt-shop>:is(header,.qt-help,[data-qt-section][open]){grid-column:1/-1}
+#panelIn .qt-shop>[data-qt-section]{margin:0;padding:2px}
+#panelIn .qt-shop>[data-qt-section][open]{order:1}
+#panelIn .qt-shop>[data-qt-section]>summary{font-size:13px}
+@media(max-width:620px) and (orientation:portrait){
+ #panelIn .jv-training-layout{grid-template-columns:minmax(0,1fr)}
+ #panelIn .jv-training-scene{height:110px}
+ #panelIn .jv-training-books .sg-grid{max-width:none;grid-template-columns:repeat(auto-fit,minmax(45px,1fr))}
+ #panelIn .jv-training-books .sg-slot{max-width:56px}
+ #panelIn .qt-shop{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:460px){
+ #panelIn .jv-training-layout{grid-template-columns:minmax(180px,42%) minmax(0,1fr)}
+ #panelIn .jv-training-books .sg-grid{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+}
