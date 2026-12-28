@@ -4883,7 +4883,7 @@ function nextPlans(f,from,b,probe=false,fund=f.fund,day=S().day){
  if(best||probe)return best;
  for(const move of empty.sort((a,b)=>a.cost-b.cost).slice(0,3)){
   const follow=nextPlans(f,portOf(move.toI),null,true,fund-move.cost,move.d1);
-  if(follow?.rate*follow.days>move.cost*1.18)return move;
+  if(follow&&follow.rate*follow.days>move.cost*1.18)return move;
  }
  return null;
 }

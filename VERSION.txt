@@ -1,1 +1,1 @@
-v0.40.95 (Naval full delegation and ship gear review) 2026-12-28
+v0.40.96 (Fleet trade route fallback null guard) 2026-12-28
