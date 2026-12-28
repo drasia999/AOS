@@ -1,6 +1,6 @@
 import * as T from './vendor/three/build/three.module.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import {buildCoastalScene,buildCoastalSceneSteps,chooseCoastalView} from './jv_sailing_landscape.js?v=relief099a';
+import {buildCoastalScene,buildCoastalSceneSteps,chooseCoastalView} from './jv_sailing_landscape.js?v=eastasia100a';
 import {visualDem} from './jv_visual_dem.js?v=relief099a';
 const demEnabled=!new URLSearchParams(location.search).has('coastLegacyRelief');let demRefreshPending=null;
 import {loadCoastalBiome,peekCoastalBiome} from './jv_coastal_biome.js?v=relief099a';
