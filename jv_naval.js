@@ -1589,9 +1589,69 @@ function lskShip(id){const t=LT()[id],s=S();if(!t||!s||!B)return null;const who=
  return fi<0?null:B.ships.find(x=>x.side==='p'&&x.fi===fi&&!x.bought&&!x.temp&&alive(x))||null;}
 function legendSelectShip(a){B.sel=a;B.reach=a.acted?null:reach(a);}
 function lskList(){if(!window.JVLSK)return [];return JVLSK.has('b');}
+// Yi Sun-sin: this special may approach beyond the current movement budget,
+ // but every animated step is a normal forward/turn step on an unoccupied water hex.
+const ysActive=enc=>B===enc&&!enc.over;
+function ysPairLive(x,e,enc=B){return !!(enc&&ysActive(enc)&&enc.ships.includes(x)&&enc.ships.includes(e)&&alive(x)&&alive(e)&&x.side==='p'&&e.side==='e'&&x.hp>0&&e.hp>0);}
+function ysRouteStamp(){return B.turn+'|'+ships().map(x=>[x.side,x.q,x.r,x.f,x.crew,x.hp>0?1:0].join(',')).join(';');}
+function ysRoster(P){return P.slice().sort((u,v)=>v.crew-u.crew).slice(0,5);}
+function ysPaths(x){
+ const N=COLS*ROWS*6,dist=new Int32Array(N),prev=new Int32Array(N),buckets=[];dist.fill(-1);prev.fill(-1);
+ const index=(q,r,f)=>((r*COLS+q+(r-(r&1))/2)*6+f);
+ const cell=i=>{const f=i%6,c=Math.floor(i/6)%COLS,r=Math.floor(i/(COLS*6));return [offToAx(c,r).q,r,f];};
+ const occupied=new Set(ships().filter(o=>o!==x).map(o=>key(o.q,o.r)));
+ const pass=(q,r)=>navigable(q,r)&&!occupied.has(key(q,r));
+ if(!pass(x.q,x.r)||!Number.isInteger(x.f)||x.f<0||x.f>5)return ()=>null;
+ const start=index(x.q,x.r,x.f);dist[start]=0;(buckets[0]??=[]).push(start);
+ const add=(q,r,f,c,from)=>{if(!pass(q,r))return;const i=index(q,r,f);if(dist[i]!==-1&&dist[i]<=c)return;dist[i]=c;prev[i]=from;(buckets[c]??=[]).push(i);};
+ for(let d=0;d<buckets.length;d++){const bucket=buckets[d];if(!bucket)continue;for(let j=0;j<bucket.length;j++){const i=bucket[j];if(dist[i]!==d)continue;const [q,r,f]=cell(i),[dq,dr]=DIRS[f];add(q+dq,r+dr,f,d+stepCost(x,q+dq,r+dr),i);add(q,r,(f+1)%6,d+1,i);add(q,r,(f+5)%6,d+1,i);}}
+ return e=>{if(!ysPairLive(x,e)||!navigable(e.q,e.r))return null;if(hdist(x,e)===1)return [];
+  let goal=-1;for(let d=0;d<6;d++){const q=e.q+DIRS[d][0],r=e.r+DIRS[d][1];if(!pass(q,r))continue;const i=index(q,r,(d+3)%6);if(dist[i]>=0&&(goal<0||dist[i]<dist[goal]))goal=i;}
+  if(goal<0)return null;const path=[];for(let i=goal;i!==start;i=prev[i]){if(i<0)return null;path.push(cell(i));}return path.reverse();
+ };
+}
+function ysChooseRoute(x,E,claimed){if(!alive(x)||x.hp<=0)return null;
+ const foes=E.filter(e=>ysPairLive(x,e)&&!claimed.has(e)).sort((u,v)=>hdist(x,u)-hdist(x,v));if(!foes.length)return null;if(hdist(x,foes[0])===1&&navigable(foes[0].q,foes[0].r)&&navigable(x.q,x.r))return {x,e:foes[0],path:[]};
+ const paths=ysPaths(x);for(const e of foes){const path=paths(e);if(path!==null)return {x,e,path};}return null;
+}
+function ysCanApproach(P,E){const unused=new Set();return ysRoster(P).some(x=>ysChooseRoute(x,E,unused)!==null);}
+function ysStepValid(x,e,step,enc){if(!ysPairLive(x,e,enc)||!navigable(step[0],step[1]))return false;const [q,r,f]=step,o=shipAt(q,r);if(o&&o!==x)return false;
+ if(q===x.q&&r===x.r)return (f-x.f+6)%6===1||(f-x.f+6)%6===5;
+ const [dq,dr]=DIRS[x.f];return f===x.f&&q===x.q+dq&&r===x.r+dr;
+}
+async function ysMoveRoute({x,e,path},enc){
+ try{
+  for(const step of path){if(!ysStepValid(x,e,step,enc))return false;
+   const [q,r,f]=step,[x0,y0]=px(x.q,x.r),[x1,y1]=px(q,r),a0=x.f*60,da=((f*60-a0+540)%360)-180,n=enc.fast?1:10;
+   for(let i=1;i<=n;i++){if(!ysStepValid(x,e,step,enc))return false;const k=i/n;x.anim=[x0+(x1-x0)*k,y0+(y1-y0)*k];x.ang=a0+da*k;await sleep(16);}
+   if(!ysStepValid(x,e,step,enc))return false;x.q=q;x.r=r;x.f=f;x.anim=null;x.ang=null;
+  }
+  return ysPairLive(x,e,enc)&&hdist(x,e)===1;
+ }finally{x.anim=null;x.ang=null;}
+}
+async function ysApproaches(P,E,enc){
+ const pending=ysRoster(P),used=new Set(),pairs=[];
+ // Disjoint corridors can animate together; crossing routes are deferred and replanned
+ // after the current batch. Every start, turn and destination hex is reserved.
+ while(pending.length&&ysActive(enc)){
+  const claimed=new Set(used),corridor=new Set(),batch=[];
+  for(const x of pending){const plan=ysChooseRoute(x,E,claimed);if(!plan)continue;claimed.add(plan.e);
+   const cells=new Set([key(x.q,x.r),...plan.path.map(([q,r])=>key(q,r))]);if([...cells].some(k=>corridor.has(k)))continue;
+   for(const k of cells)corridor.add(k);batch.push(plan);
+  }
+  if(!batch.length)break;
+  if(batch.some(p=>p.path.length))sfx('sea_sail',.25);
+  const results=await Promise.all(batch.map(p=>ysMoveRoute(p,enc)));if(!ysActive(enc))return [];
+  for(let i=0;i<batch.length;i++){const {x,e}=batch[i];pending.splice(pending.indexOf(x),1);
+   if(results[i]&&ysPairLive(x,e,enc)&&hdist(x,e)===1){used.add(e);pairs.push([x,e]);const [qx,qy]=px(x.q,x.r);emo(qx,qy,'⚔',1.2,900);}
+  }
+ }
+ // Preserve original strongest-first ordering for the simultaneous damage/RNG pass.
+ return pairs.sort((a,b)=>b[0].crew-a[0].crew||P.indexOf(a[0])-P.indexOf(b[0]));
+}
 function lskOk(id,selected=false){const t=LT()[id];if(!t)return '없는 스킬';const a=lskShip(id);if(!a)return `${JVLSK.nm(id)}의 배가 전장에 없어요. 출항 전에 직책을 배치하세요`;if(selected&&B.sel!==a)return `${a.ko} 선택 후 사용`;const cadence=skillCadenceWhy(id);if(cadence)return cadence;
  const E=ships('e'),P=ships('p');
- if(id==='yisunsin'&&!E.length)return '붙을 적 배가 없어요';
+ if(id==='yisunsin'){if(!E.length)return '붙을 적 배가 없어요';if(B.ysNoRoute===ysRouteStamp())return '적 배까지 이어지는 물길이 없어요';}
  if(id==='choemuseon'&&!P.some(x=>!x.acted))return '아직 행동하지 않은 배가 없어요';
  if(id==='cheokjungyeong'&&!E.some(e=>!e.noCap))return '선장이 남은 적 배가 없어요';
  if(id==='choeyeong'&&!E.some(e=>hdist(a,e)<=3))return '최영의 배 3칸 안에 적이 없어요';
@@ -1651,16 +1711,15 @@ const SC_OWN={yisunsin:1,choemuseon:1,cheokjungyeong:1};
 function lskBanner(id){const t=LT()[id];const a=lskShip(id);const [x,y]=a?px(a.q,a.r):[W/2,H/2];emo(x,y-hs*.5,'⭐',1.4,1400);addFloat(x,y-hs*.9,`${JVLSK.nm(id)} 「${t.ko}」!`,'#ffe27a');sfx2('wpn_flag','town_courtdrum');}
 // 전설·주인공 스킬은 빗나가지 않음 (J 12-19): 쓰는 동안 B.sure → 포격·박격·갈고리 반드시 맞음
 async function lskUse(id,tg){if(!B||B.lskRun||B.board)return false;const encounter=B;B.lskRun=1;B.sure=1;try{return await lskUse0(id,tg);}finally{if(B===encounter){B.sure=0;B.lskRun=0;}}}
-async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){toast(why);return false;}if(t.tg&&!lskTargets(id).includes(tg))return false;const a=lskShip(id);busy=true;if(!FOC_SUP.has(id))B.lskTurn=B.turn;B.lskU=B.lskU||{};B.lskU[id]=(B.lskU[id]||0)+1;if(FOC_SUP.has(id)){B.lskReady??={};B.lskReady[id]=B.turn+SUPPORT_SPAN[id]+2;}else B.focus=Math.max(0,fcOf()-fcMax(id));/* J 12-19: 모든 액티브 스킬은 컷인이 완전히 사라진 뒤 시작 */const encounter=B;if(id!=='zhengchenggong'){const cw=lskCut(t,JVLSK.nm(id),id);await sleepReal(cw);if(cw&&!FOC_SUP.has(id))await sleep(150);if(B!==encounter||B.over)return true;if(!FOC_SUP.has(id)){lskBanner(id);await sleep(B.fast?0:450);if(!SC_OWN[id])await sleepReal(lskScene(id));if(B!==encounter||B.over)return true;}}
+async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){toast(why);return false;}if(t.tg&&!lskTargets(id).includes(tg))return false;const a=lskShip(id);if(id==='yisunsin'&&!ysCanApproach(ships('p'),ships('e'))){B.ysNoRoute=ysRouteStamp();toast('적 배까지 이어지는 물길이 없어요. 필살기를 소모하지 않았어요');return false;}busy=true;if(!FOC_SUP.has(id))B.lskTurn=B.turn;B.lskU=B.lskU||{};B.lskU[id]=(B.lskU[id]||0)+1;if(FOC_SUP.has(id)){B.lskReady??={};B.lskReady[id]=B.turn+SUPPORT_SPAN[id]+2;}else B.focus=Math.max(0,fcOf()-fcMax(id));/* J 12-19: 모든 액티브 스킬은 컷인이 완전히 사라진 뒤 시작 */const encounter=B;if(id!=='zhengchenggong'){const cw=lskCut(t,JVLSK.nm(id),id);await sleepReal(cw);if(cw&&!FOC_SUP.has(id))await sleep(150);if(B!==encounter||B.over)return true;if(!FOC_SUP.has(id)){lskBanner(id);await sleep(B.fast?0:450);if(!SC_OWN[id])await sleepReal(lskScene(id));if(B!==encounter||B.over)return true;}}
  const E=ships('e'),P=ships('p');let msg='';
  try{
  if(id==='yisunsin'){/* J 12-19: 전 함대가 적 배 1척씩 맡아 붙고 백병전. 우리 힘 ×1.5, 선원이 적보다 적으면 차이에 비례해 더 ★ */
-  const used=new Set(),landing=new Set();const pairs=[];for(const x of P.slice().sort((u,v)=>v.crew-u.crew).slice(0,5)){const c=E.filter(e=>alive(e)&&!used.has(e)).sort((u,v)=>hdist(x,u)-hdist(x,v));for(const e of c){let spot=hdist(x,e)<=1?[x.q,x.r,x.f]:null;for(let d=0;d<6&&!spot;d++){const q=e.q+DIRS[d][0],r=e.r+DIRS[d][1];if(navigable(q,r)&&!shipAt(q,r)&&!landing.has(key(q,r)))spot=[q,r,(d+3)%6];}if(spot){used.add(e);landing.add(key(spot[0],spot[1]));pairs.push([x,e,spot]);break;}}}
-  for(const [x,e,sp] of pairs){x.q=sp[0];x.r=sp[1];x.f=sp[2];x.ang=null;const [qx,qy]=px(x.q,x.r);emo(qx,qy,'⚔',1.2,900);}
-  if(pairs.length){sfx2('wpn_raid','naval_oars');await sleep(B.fast?0:600);await sleepReal(lskScene(id));}
-  /* J 12-20 (9차): 효과 70% — 힘 배율의 더해지는 부분만 ×0.7(×1.5 → ×1.35, 최대 ×2.25 → ×1.875). 모든 백병전을 한꺼번에 계산해 한 화면에 카드로 보여 줌 */
-  const encounter=B;const R=await fleetBoard(pairs);if(B!==encounter||!B)return true;
-  if(R.length){await ysSheet(R,P.filter(x=>!pairs.some(q=>q[0]===x)));if(B!==encounter)return true;for(const r of R)if(r.h>0){const [hx,hy]=px(r.x.q,r.x.r);addFloat(hx,hy,'🩹+'+r.h,'#a8f0b0');}}msg=`${R.length}척이 적 배에 동시에 붙어 백병전`;}
+  const pairs=await ysApproaches(P,E,encounter);if(!ysActive(encounter))return true;
+  if(pairs.length){sfx2('wpn_raid','naval_oars');await sleep(B.fast?0:600);if(!ysActive(encounter))return true;await sleepReal(lskScene(id));if(!ysActive(encounter))return true;}
+  /* J 12-20 (9차): 기존 힘 배율 및 결과 정산 그대로. 물길로 도착한 배만 교전에 참여. */
+  const readyPairs=pairs.filter(([x,e])=>ysPairLive(x,e,encounter)&&hdist(x,e)===1);const R=readyPairs.length?await fleetBoard(readyPairs):[];if(!ysActive(encounter))return true;
+  if(R.length){await ysSheet(R,P.filter(x=>!R.some(q=>q.x===x)));if(!ysActive(encounter))return true;for(const r of R)if(r.h>0){const [hx,hy]=px(r.x.q,r.x.r);addFloat(hx,hy,'🩹+'+r.h,'#a8f0b0');}}msg=R.length?`${R.length}척이 적 배에 동시에 붙어 백병전`:'물길로 도착한 배가 없어 백병전 없음';if(B.sel&&!B.sel.acted&&alive(B.sel))B.reach=reach(B.sel);}
 
  else if(id==='choemuseon'){const L=P.filter(x=>!x.acted);await broadTurn(L,tg);await sleepReal(lskScene(id));busy=false;await Promise.all(L.map((x,i)=>sleep(B.fast?0:i*70).then(()=>alive(tg)?fire(x,tg,{force:1,mul:2}):null)));busy=true;await broadTurn(L,null);for(const x of L){x.acted=true;x.mp=0;}msg=`${L.length}척이 ${tg.ko}에 동시 일제 사격`;}
  else if(id==='cheokjungyeong'){const L=E.filter(e=>!e.noCap);const f=L.find(e=>e.capt&&/검은 닻|두목|간부/.test(e.capt))||L.sort((u,v)=>(v.hpMax-u.hpMax)||(v.crew-u.crew))[0];const cn=f.capt||'적 선장';
@@ -1716,7 +1775,7 @@ async function fleetBoard(pairs){
  const active=()=>B===encounter&&!B.over;
  try{
   for(const [x,e] of pairs.slice(0,5)){
-   if(!alive(x)||!alive(e))continue;
+   if(!ysPairLive(x,e,encounter)||hdist(x,e)!==1)continue;
    const c0=x.crew,e0=e.crew,k=x.crew<e.crew?1+Math.min(1,(e.crew-x.crew)/Math.max(1,x.crew))*.5:1;
    const pm=ysPm(k);B.nextPm=pm;B.nextHalf=1;
    const setup=beginBoard(x,e,Q);B.board=null;
@@ -1728,10 +1787,12 @@ async function fleetBoard(pairs){
   if(!Q)B.fleetBoard=panels;
   if(!Q){await sleep(RT.charge);if(!active())return R;await sleep(RT.impact-RT.charge);}
   if(!active())return R;
-  for(const o of panels){applyBoardHit(o.bd,o.hit,o.initial);o.res=boardOutcome(o.bd,o.initial,true).res||'repel';}
+  for(const o of panels){if(!ysPairLive(o.bd.p,o.bd.e,encounter)||hdist(o.bd.p,o.bd.e)!==1){o.cancelled=true;continue;}applyBoardHit(o.bd,o.hit,o.initial);o.res=boardOutcome(o.bd,o.initial,true).res||'repel';}
   if(!Q){await sleep(RT.clear-RT.impact+500);if(!active())return R;}
   for(const o of panels){
-   const {bd,c0,e0,pm,res}=o,x=bd.p,e=bd.e;
+   if(o.cancelled)continue;const {bd,c0,e0,pm,res}=o,x=bd.p,e=bd.e;
+   // Only a valid pair which actually reached impact is settled; battle outcomes may themselves change HP.
+   if(!encounter.ships.includes(x)||!encounter.ships.includes(e)||x.gone||e.gone||x.side!=='p'||e.side!=='e'||hdist(x,e)!==1)continue;
    settleBoard(x,e,res,o.initial,true);bd.phase=res==='p'&&e.gone!=='captured'?'surrendered':res;
    let h=0;if(!x.gone&&x.crew<c0){h=Math.max(0,Math.min(x.crewMax-x.crew,Math.round((c0-x.crew)*.2)));if(h>0){x.crew+=h;x.healed=(x.healed||0)+h;}}
    x.acted=true;x.mp=0;R.push({x,e,pm,res,pl:c0-x.crew,el:e0-e.crew,h,c0,e0});

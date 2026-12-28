@@ -34,6 +34,9 @@ function extraRig(spec){
  function update(dt,moving){const target=moving?1:0;if(!target&&amount===0)return;amount+=(target-amount)*Math.min(1,dt*(moving?5:4));if(Math.abs(target-amount)<.002)amount=target;phase=(phase+dt*.78*amount)%1;pose(phase,amount);}
  pose(0,0);return {group,mesh,update,pose,get state(){return {phase,amount,count:spec.anchors.length*2}}};
 }
-export function oarRig(id){if(id==='sekibune')return sekibuneRig(id);return EXTRA_SPEC[id]?extraRig(EXTRA_SPEC[id]):null}
+// Yeoldu: 11 pairs from original top artwork; lower-hull raycast in native GLB scene coordinates.
+// Canonical forward +X maps to native -Z (manifest yaw180 plus axis quarter-turn).
+export const YEOLDU_OAR_SPEC={length:.249,width:1.15,offset:.008,scale:1,yaw:Math.PI*1.5,rawCenter:[0,0,0],anchors:[[[-.34,.135,.188868],[-.34,.135,-.190991]],[[-.281,.135,.199896],[-.281,.135,-.203045]],[[-.222,.135,.20703],[-.222,.135,-.209429]],[[-.163,.135,.212769],[-.163,.135,-.215437]],[[-.104,.135,.212945],[-.104,.135,-.216259]],[[-.045,.135,.210296],[-.045,.135,-.197655]],[[.014,.135,.211519],[.014,.135,-.1935]],[[.073,.135,.207083],[.073,.135,-.185832]],[[.132,.135,.201067],[.132,.135,-.198294]],[[.191,.135,.187164],[.191,.135,-.162299]],[[.25,.135,.169056],[.25,.135,-.133519]]]};
+export function oarRig(id){if(id==='sekibune')return sekibuneRig(id);if(id==='yeoldu')return extraRig(YEOLDU_OAR_SPEC);return EXTRA_SPEC[id]?extraRig(EXTRA_SPEC[id]):null}
 export const EXTRA_OAR_SPEC=EXTRA_SPEC;
 // Galley intentionally excluded: actual existing 3D model already contains static oars.

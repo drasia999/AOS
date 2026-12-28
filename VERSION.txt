@@ -1,1 +1,1 @@
-v0.40.96 (Fleet trade route fallback null guard) 2026-12-28
+v0.40.97 (Compact port UI; continuous 3D sailing, legendary FX/oars, Yi adjacent movement) 2026-12-29

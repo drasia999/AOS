@@ -3,7 +3,7 @@ import * as THREE from './vendor/three/build/three.module.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import {BROADSIDE_PORTS} from './jv_ship_broadside_ports.js?v=1';
-import {oarRig} from './jv_sailing_oars.js?v=17a';
+import {oarRig} from './jv_sailing_oars.js?v=yeoldu18';
 import {sailRequest,sailFile,sailRendered,stableSailBounds} from './jv_ship_sailrig.js?v=3';
 const failedVariants=new Set();
 function visualModelKey(id,rig){const q=sailRequest({fleet:[{id,sailRig:rig}]},0,id),k=q.alternate?q.key:id;return failedVariants.has(k)?id:k;}

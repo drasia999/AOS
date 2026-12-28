@@ -1,0 +1,136 @@
+/* Port facility presentation only. Native disclosure / original controls stay
+   in their original delegated-event tree. World canvas is never reparented. */
+#panelIn .jv-port-info-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 6px;padding:0;min-width:0}
+#panelIn .jv-port-info-bar>div.row{margin:0!important;gap:0!important}
+#panelIn .jv-port-info-bar>div.row>.btn,#panelIn .jv-port-info>summary{min-height:36px;margin:0;padding:5px 9px;display:inline-flex;align-items:center;justify-content:center;white-space:normal;line-height:1.15}
+#panelIn .jv-port-info{display:inline-block;min-width:0;max-width:100%;padding:0;margin:0}
+#panelIn .jv-port-info>summary{list-style:none;cursor:pointer;touch-action:manipulation;font-weight:700}
+#panelIn .jv-port-info>summary::-webkit-details-marker{display:none}
+#panelIn .jv-port-info>summary::after{content:"＋";font-size:12px;margin-inline-start:4px}
+#panelIn .jv-port-info[open]>summary::after{content:"−"}
+#panelIn .jv-port-info:not([open])>.jv-port-info-sheet{display:none}
+#panelIn .jv-port-info-sheet{position:fixed;z-index:45;inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));width:min(740px,calc(100% - 20px));max-height:min(82dvh,690px);margin-inline:auto;display:flex;flex-flow:column nowrap;box-sizing:border-box;min-width:0;overflow:hidden;background:#f7ecd7;color:#39291b;border:2px solid #8b683a;border-radius:12px;box-shadow:0 5px 28px #1f180e99;touch-action:auto}
+#panelIn .jv-port-info-sheet>header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;background:linear-gradient(#f3e2bd,#e7d0a3);border-bottom:1px solid #9b7b49;flex:none}
+#panelIn .jv-port-info-sheet>header button{min-height:40px;min-width:44px;margin:0}
+#panelIn .jv-port-info-body{min-height:0;padding:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;overflow-wrap:anywhere}
+#panelIn .jv-port-info-body .pcard{margin-block:3px}
+#panelIn .jv-port-info-body>.fp-yard{padding:8px}
+#panelIn .jv-port-info-body>.fp-yard .sg-grid{grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr))}
+#panelIn .jv-yard-feature{display:grid;grid-template-columns:minmax(0,3fr) minmax(92px,1fr);align-items:center;gap:8px;margin:5px 0 8px;background:#30464ac9;border:1px solid #ae9060;border-radius:7px;padding:4px;color:#fff1d6}
+#panelIn .jv-yard-feature-art{display:block;width:100%;height:clamp(88px,21dvh,180px);position:relative;box-sizing:border-box;border:0;border-radius:4px;background:#9bb9ba url('assets/ui/jv_ui_shipyard_harbor.webp') center/cover no-repeat;cursor:pointer}
+#panelIn .jv-yard-feature-art>img{width:100%;height:100%;object-fit:contain;display:block}
+#panelIn .jv-yard-feature>div{min-width:0;line-height:1.3;padding:2px;display:grid;gap:4px}
+#panelIn .jv-yard-feature>div>small,#panelIn .jv-yard-feature>div>span{font-size:12px}
+#panelIn .fp-yard[data-yard-section=sale] .sg-grid{grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr));gap:5px}
+#panelIn .fp-yard[data-yard-section=sale] .sg-slot{min-height:78px;width:min(100%,142px)}
+#panelIn .jv-crew-compact{padding:3px;margin:0}
+#panelIn .jv-crew-compact>p{margin:3px 0!important;line-height:1.15}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard{display:grid;grid-template-columns:minmax(90px,1fr) minmax(125px,1.4fr) auto;grid-template-rows:auto auto;align-items:center;gap:1px 4px;padding:3px 5px!important;margin:0!important}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard>br{display:none}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard>b{grid-column:1;grid-row:1;font-size:12px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard>small{grid-column:1;grid-row:2;font-size:11px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard>div:first-of-type{grid-column:2;grid-row:1/3;margin:0!important;gap:3px!important}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard>div:last-of-type{grid-column:3;grid-row:1/3;margin:0!important}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard .btn{margin:0;min-height:32px;padding:3px 5px;font-size:11px;white-space:normal;line-height:1.15}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard label{font-size:11px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard input{width:3em!important;min-height:28px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard div>small{font-size:10px;line-height:1.1}
+#panelIn .jv-port-info[data-port-info=world-list] .jv-port-info-body>.pcard{margin-top:5px}
+#panelIn:has(> #wcv) .jv-port-info-bar{justify-content:center}
+#panelIn .jv-port-info[data-port-info=world-list] .wv-directory{max-width:100%}
+#panelIn .jv-port-info[data-port-info=world-list] .wv-dir-list{max-height:min(33dvh,260px)}
+@media(max-width:600px){
+#panelIn .jv-port-info-bar>div.row>.btn,#panelIn .jv-port-info>summary{font-size:12px;min-height:40px;padding:4px 6px}
+#panelIn .jv-port-info-sheet{width:calc(100% - 12px);inset:auto 6px max(6px,env(safe-area-inset-bottom));max-height:90dvh}
+#panelIn .jv-port-info-body{padding:5px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) auto}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard div>small{display:none}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard>div:first-of-type{flex-wrap:wrap!important}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard input{min-height:33px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard .btn{min-height:40px}
+}
+@media(orientation:landscape) and (max-height:460px){
+#panelIn .jv-port-info-sheet{max-height:96dvh;bottom:5px}
+#panelIn .jv-crew-compact .jv-supply-crew-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panelIn .jv-yard-feature-art{height:84px}
+}
+@media(pointer:coarse){#panelIn .jv-port-info-bar>div.row>.btn,#panelIn .jv-port-info>summary,#panelIn .jv-crew-compact .jv-supply-crew-grid>.pcard .btn{min-height:44px}}
+/* Keep the map itself large and proportional; the directory is only a sheet. */
+#panelIn:has(> #wcv)>#wcv{width:min(100%,900px,calc((100dvh - 120px)*2.53))!important;height:auto;aspect-ratio:1200/474}
+#panelIn .pmain[data-facility=world] #wcv{width:min(100%,calc((100dvh - 140px)*2.53))!important;height:auto;aspect-ratio:1200/474}
+@media(max-height:460px){#panelIn:has(> #wcv)>#wcv{width:min(100%,900px,calc((100dvh - 152px)*2.53))!important}#panelIn .pmain[data-facility=world] #wcv{width:min(100%,calc((100dvh - 176px)*2.53))!important}}
+/* Dismissal: all five current ships with one decision button each. Hiring
+   is a separate accessory action; count/cost previews remain the original. */
+#panelIn .jv-crew-dismiss-mode .jv-supply-crew-grid>.pcard{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;min-height:44px}
+#panelIn .jv-crew-dismiss-mode .jv-supply-crew-grid>.pcard>div:last-of-type{grid-column:2;grid-row:1/3}
+#panelIn .jv-crew-dismiss-mode .jv-supply-crew-grid>.pcard .btn{min-width:92px;min-height:40px}
+#panelIn .jv-crew-hire-mode .jv-supply-crew-grid>.pcard{grid-template-columns:minmax(90px,1fr) minmax(125px,1.6fr)}
+#panelIn .jv-crew-hire-mode .jv-supply-crew-grid>.pcard>div:last-of-type{grid-column:2;grid-row:1/3}
+@media(pointer:coarse){#panelIn .jv-crew-dismiss-mode .jv-supply-crew-grid>.pcard .btn{min-height:44px}}
+/* Desktop actual QA: keep the map list above the canvas (visible without a
+   scroll), and both market shelves and ship purchase controls on the stage. */
+#panelIn .jv-world-tools{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:0 0 4px}
+#panelIn .jv-world-tools>.jv-port-info-bar{margin:0;flex:none}
+#panelIn .jv-world-tools>.wvctl{margin:0!important;flex:1;min-width:0;flex-wrap:wrap}
+#panelIn .jv-world-tools>.wvctl>small{margin:0;font-size:11px}
+#panelIn .pmain[data-facility=market] .pbody>.mgrid-stage{height:calc(100% - 43px);min-height:220px;max-height:420px;margin-bottom:0}
+#panelIn .fp-yard[data-yard-section=sale]{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-items:start;padding:8px}
+#panelIn .fp-yard[data-yard-section=sale] .jv-yard-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px;color:#fff4db;text-shadow:0 1px 2px #20170f}
+#panelIn .fp-yard[data-yard-section=sale] .jv-yard-head small{color:#fff4db}
+#panelIn .jv-yard-feature>div>small,#panelIn .jv-yard-feature>div>span{color:#fff1d6!important;text-shadow:0 1px 2px #172527}
+#panelIn .jv-yard-feature-art{height:clamp(90px,18dvh,144px)}
+#panelIn .jv-yard-feature{margin:0}
+#panelIn .fp-yard[data-yard-section=sale]>.sg-shelf{min-width:0}
+#panelIn .fp-yard[data-yard-section=sale]>.sg-shelf>.sg-instr{color:#fff4db;text-shadow:0 1px 2px #321}
+@media(min-width:700px){#panelIn .fp-yard[data-yard-section=sale]{grid-template-columns:minmax(0,48%) minmax(0,52%)}#panelIn .fp-yard[data-yard-section=sale]>.jv-yard-head{grid-column:1/-1}#panelIn .jv-yard-feature{grid-template-columns:minmax(0,1fr)}#panelIn .jv-yard-feature>div{grid-template-columns:1fr 1fr;align-items:center}#panelIn .jv-yard-feature>div>span{grid-column:1/-1}#panelIn .fp-yard[data-yard-section=sale] .sg-grid{grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr));gap:3px}#panelIn .fp-yard[data-yard-section=sale] .sg-slot{min-height:60px;height:60px}}
+@media(max-width:600px){#panelIn .jv-yard-feature-art{height:104px}#panelIn .jv-world-tools>.wvctl>small{display:none}#panelIn .pmain[data-facility=market] .pbody>.mgrid-stage{height:calc(100% - 78px);min-height:240px;max-height:470px}}
+@media(max-height:460px){#panelIn .jv-world-tools>.wvctl>small{display:none}#panelIn .jv-yard-feature-art{height:82px}#panelIn .pmain[data-facility=market] .pbody>.mgrid-stage{min-height:170px;height:calc(100% - 40px)}}
+/* Existing floating HUD editor overlaps the bottom sheet close control on
+   portrait. Keep it available at all other times; don't steal modal taps. */
+body:has(#panelIn .jv-port-info[open]) #jv-layout-open.float{visibility:hidden!important;pointer-events:none!important}
+@media(max-width:679px){
+  #panelIn .pmain[data-facility=market] .jv-thug-walkway{height:54px;margin:0 0 3px}
+  #panelIn .pmain[data-facility=market] .jv-thug-walkway:has(.jv-thug-offer){height:112px}
+  #panelIn .pmain[data-facility=market] .pbody>.mgrid-stage{height:calc(100% - 137px);min-height:260px;max-height:440px}
+  #panelIn .pmain[data-facility=market] .jv-thug-walkway .jv-thug-offer{max-height:95px;overflow:auto}
+  #panelIn .pmain[data-facility=supply] .jv-supply-layout{grid-template-rows:auto 76px}
+  #panelIn .pmain[data-facility=supply] .jv-supply-content{grid-row:1}
+  #panelIn .pmain[data-facility=supply] .jv-supply-scene{grid-row:2;height:76px}
+  #panelIn .pmain:is([data-facility=guild],[data-facility=inn]) .jv-scenic-layout[data-scenic-kind=base]{grid-template-rows:auto 72px}
+  #panelIn .pmain:is([data-facility=guild],[data-facility=inn]) .jv-scenic-layout[data-scenic-kind=base]>.jv-scenic-content{grid-row:1}
+  #panelIn .pmain:is([data-facility=guild],[data-facility=inn]) .jv-scenic-layout[data-scenic-kind=base]>.jv-scenic-view{grid-row:2;height:72px}
+}
+/* Short landscape: reduce sort chrome rather than hiding supported sorting;
+   put the shipyard investment and accessory tabs in the same row. */
+@media(orientation:landscape) and (max-height:460px){
+ #panelIn .pmain[data-facility=yard] .pbody>.subtabs,
+ #panelIn .pmain[data-facility=yard] .pbody>.subtabs+.jv-port-info-bar{display:inline-flex!important;vertical-align:top;margin:0 3px 5px 0!important;padding:0!important;gap:3px}
+ #panelIn .pmain[data-facility=yard] .pbody>.subtabs .btn,#panelIn .pmain[data-facility=yard] .pbody>.subtabs+.jv-port-info-bar summary{min-height:34px;font-size:12px;padding:4px 6px}
+ #panelIn .fp-yard[data-yard-section=sale] .sg-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ #panelIn .fp-yard[data-yard-section=sale] .sg-slot{height:52px;min-height:52px}
+ #panelIn .mgrid-stage .sg-shelf>.jv-list-sort{display:grid!important;grid-template-columns:minmax(0,1fr) 27px;align-items:center;gap:2px;padding:2px!important;margin:0 0 3px!important;min-height:0;height:30px}
+ #panelIn .mgrid-stage .sg-shelf>.jv-list-sort label{display:block;min-width:0;margin:0;max-width:100%}
+ #panelIn .mgrid-stage .sg-shelf>.jv-list-sort label>span{display:none}
+ #panelIn .mgrid-stage .sg-shelf>.jv-list-sort select{width:100%;min-width:0;max-width:100%;height:26px;min-height:26px;font-size:10px;padding:1px}
+ #panelIn .mgrid-stage .sg-shelf>.jv-list-sort button{width:27px;min-width:27px;height:27px;min-height:27px;padding:0;margin:0}
+ #panelIn .pmain[data-facility=market] .mgrid-stage{--stall-bottom:94%;--hold-bottom:86%}
+ #panelIn .pmain[data-facility=world] #wcv{width:min(100%,calc((100dvh - 192px)*2.53))!important}
+}
+#panelIn .jv-port-info-sheet>header>[data-port-info-close]{min-width:44px!important}
+/* The guild board is the primary actionable surface. On landscape, allocate
+   more width to it and keep accessory controls in one short row, preserving
+   the authentic right-hand guild painting and each native quest-scroll card. */
+@media(orientation:landscape) and (max-height:460px){
+ #panel.port .pmain:is([data-facility=guild],[data-facility=inn]) .pbody>.jv-scenic-layout[data-scenic-kind=base]{grid-template-columns:minmax(0,72%) minmax(0,1fr);gap:6px}
+ #panel.port .pmain[data-facility=guild] .jv-scenic-content{padding:4px 5px}
+ #panel.port .pmain[data-facility=guild] .jv-scenic-content>.subtabs,
+ #panel.port .pmain[data-facility=guild] .jv-scenic-content>.jv-port-info-bar{display:inline-flex!important;vertical-align:top;margin:0 3px 3px 0!important;padding:0!important;border:0;gap:3px}
+ #panel.port .pmain[data-facility=guild] .jv-scenic-content>.subtabs .btn,
+ #panel.port .pmain[data-facility=guild] .jv-scenic-content>.jv-port-info-bar summary{min-height:34px;font-size:12px;padding:3px 5px}
+ #panelIn .jv-guild-heading{margin:2px 0!important;padding:3px 5px!important;font-size:12px}
+ #panel.port .pmain[data-facility=guild] .jv-scenic-content>.gqboard{padding:4px;margin:3px 0}
+ #panel.port .pmain[data-facility=guild] .gqboard>.gqgrid>.qscroll{min-height:108px;padding:7px 8% 16px;gap:2px}
+ #panel.port .pmain[data-facility=guild] .gqboard .qscroll h4{font-size:13px}
+ #panel.port .pmain[data-facility=guild] .gqboard .qscroll .qbrief{font-size:11px}
+ #panel.port .pmain[data-facility=guild] .gqboard .qscroll>.qseal{min-height:32px;margin-bottom:-4px}
+}

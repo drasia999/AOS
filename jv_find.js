@@ -4676,7 +4676,7 @@ function decorate(p,lkTab){const t=status(p);if(!t)return;const pin=document.get
  if(t.lv===0){pin.querySelectorAll('.prail .ptab').forEach(b=>{if(LOCK.includes(b.dataset.tab)){b.classList.add('lglk');b.classList.remove('on');}});
   const pb=pin.querySelector('.pbody');if(pb&&(lkTab||J().curTab==='main')){[...pb.children].forEach(ch=>{if(!ch.classList.contains('shipline'))ch.style.display='none';});pb.insertAdjacentHTML('afterbegin',lockCard(p,t,lkTab));
    if(lkTab){const on=pin.querySelector(`.prail .ptab[data-tab="${lkTab}"]`);if(on)on.classList.add('on');}}}
- if(t.lv>0&&J().curTab==='inn'){const pb=pin.querySelector('.pbody');if(pb&&!pb.querySelector('.lghire'))pb.insertAdjacentHTML('beforeend',hireCard(p));}}
+ if(t.lv>0&&J().curTab==='inn'){const pb=pin.querySelector('.pbody');if(pb&&!pb.querySelector('.lghire')){const bar=pb.querySelector('.jv-port-info-bar');if(bar&&typeof portInfo==='function')bar.insertAdjacentHTML('beforeend',portInfo('inn-language','통역 고용',hireCard(p)));else pb.insertAdjacentHTML('beforeend',hireCard(p));}}}
 function offers(p){const pl=portL(p);if(!pl)return[];const o=pl[0].concat(HUB[p.ko]||[]);return o.filter((c,i)=>o.indexOf(c)===i&&c!=='hm'&&c!=='la');}
 function hireCard(p){const g=st();const of=offers(p);const NY=J().NY;
  let h=`<div class="pcard lghire"><b>🗣 통역 구하기</b>${window.XP?XP(`통역을 고용하면 그 말을 쓰는 항구에서 말이 통해요(🟢).<br>한 번 ${NY(HIRE_C)} ★, 30일마다 봉급 ${NY(HIRE_M)} ★. ${HIRE_N}명까지 ★. 배 자리는 차지하지 않아요.<br>봉급을 못 주면 그 통역은 떠나요.`):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">`;
