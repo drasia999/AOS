@@ -1,1 +1,1 @@
-v0.40.99 (Visual coastal biome and NOAA DEM relief; .98 prerequisite) 2026-12-29
+v0.40.100 (East Asia coastal material update; .99 prerequisite) 2026-12-29
