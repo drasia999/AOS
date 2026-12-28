@@ -1481,7 +1481,7 @@ function restoreStoryShips(state){
  if(!Array.isArray(state?.sgShip)||!state.sgShip.length)return 0;
  let restored=0;const unresolved=[];
  for(const id of state.sgShip){
-  if(typeof id!=='string'||!J().SHIP[id]){unresolved.push(id);continue;}
+  if(typeof id!=='string'||!J().SHIP[id]||window.JVLEGENDSHIPS?.isReserved(id)){unresolved.push(id);continue;}
   const story=Object.values(SG).find(g=>g.steps.some(x=>x.rw?.ship===id));
   const at=story?.steps.find(x=>x.rw?.ship===id)?.port||J().PORTS[state.inPort]?.ko;
   // The old queue is explicit proof of an unclaimed reward; never infer

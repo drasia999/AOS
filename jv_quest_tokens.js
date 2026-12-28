@@ -100,6 +100,7 @@ function shipCount(id){
  return where.filter(f=>(typeof f==='string'?f:f.id)===id).length;
 }
 function storyShipAllowed(id){
+ if(window.JVLEGENDSHIPS?.isReserved(id))return false;
  if(!own(SHIP_STORIES,id))return true;
  const story=SHIP_STORIES[id],s=S(),past=s?.sg?.[story],line=window.JVSAGA?.SG[story];
  const finished=past?.done&&!past.other&&!past.skip&&!!past.lastEvent?.title&&past.lastEvent.title===line?.steps.at(-1)?.t;
@@ -109,7 +110,7 @@ function storyShipAllowed(id){
 }
 const SHOP_SHIPS=[[4,12],[5,18]];
 function regularShips(tier){
- return Object.values(J().SHIP).filter(s=>SHIP_GRADE[s.id]===tier&&!own(SHIP_STORIES,s.id))
+ return Object.values(J().SHIP).filter(s=>SHIP_GRADE[s.id]===tier&&!own(SHIP_STORIES,s.id)&&!window.JVLEGENDSHIPS?.isReserved(s.id))
   .sort((a,b)=>a.ko.localeCompare(b.ko,'ko'))
   .map(s=>[s.id,s.ko,'']);
 }
@@ -121,7 +122,8 @@ function goods(){
  ['crew','전설 인물',15,Object.keys(C()?.C||{}).filter(id=>C().grade(id)==='L'&&!heroes.has(id)).map(id=>[id,C().C[id].ko,C().C[id].role]).sort((a,b)=>a[1].localeCompare(b[1],'ko'))],
  ...SHOP_SHIPS.map(([tier,cost])=>['ship',tier+'티어 배',cost,regularShips(tier)]),
  ['ship','전설 배',20,[['baochuan',J().SHIP.baochuan.ko,'정화 이야기 보상과 별도로 1척을 받을 수 있어요.']]],
- ['ship','특별 전설 배',30,[['yeoldu',J().SHIP.yeoldu.ko,'이순신 이야기 보상과 별도로 1척을 받을 수 있어요.']]]
+ ['ship','특별 전설 배',30,[['yeoldu',J().SHIP.yeoldu.ko,'이순신 이야기 보상과 별도로 1척을 받을 수 있어요.']]],
+ ...[22,24].map(cost=>['ship','한정 전설선',cost,(window.JVLEGENDSHIPS?.offers()||[]).filter(s=>s.cost===cost&&J().SHIP[s.id]).map(s=>[s.id,s.ko,s.requirement+' · '+s.desc])]).filter(x=>x[3].length)
  ];
 }
 function locally(){const j=J(),s=S();return !!(s&&s.inPort!=null&&available()&&j.curTab==='tokens'&&document.querySelector('#panel.on.port')&&!window.JVSTORY?.running&&!window.JVNAV?.B&&!window.JVDUEL?.D);}
@@ -129,6 +131,7 @@ function reason(group,id,cost){
  const s=S(),t=s.questToken,balance=t?.balance??0;
  if(group==='crew'&&(C().has(id)||(s.fl||[]).some(f=>f.ld===id||(f.sb||[]).includes(id))||t?.redeemed?.['crew:'+id]))return '이미 영입했어요';
  if(group==='ship'){
+  if(window.JVLEGENDSHIPS?.isReserved(id)){const legendWhy=JVLEGENDSHIPS.tokenReason(id,s,geoProgress().found,J().PORTS);if(legendWhy)return legendWhy;}
   if(own(SHIP_STORIES,id)){
    if(t?.redeemed?.['ship:'+id])return '이미 교환했어요';
    if(shipCount(id)>=2)return '이미 2척을 받았어요';
@@ -147,22 +150,25 @@ function category(type,title,cost,rows,shelf){
 function card(){
  if(!available())return '';
  const balance=S().questToken?.balance||0,shelf=!!(window.JVSHOPGRID?.render&&window.JVTCATALOG?.entry);
- return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><p class="qt-guide"><small>${shelf?'아이콘에 마우스를 올리거나 길게 눌러 상세 정보를 보세요.':'품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요.'} 4·5티어 배는 다시 교환할 수 있어요. 보선과 열두 척은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요. 일반 조합 의뢰 공로점 30점도 토큰 1개로 교환할 수 있어요.</small></p>
+ return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><details class="qt-help"><summary>토큰 얻는 법·교환 안내</summary><p class="qt-guide"><small>${shelf?'아이콘에 마우스를 올리거나 길게 눌러 상세 정보를 보세요.':'품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요.'} 4·5티어 배는 다시 교환할 수 있어요. 보선·열두 척 및 한정 전설선은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요. 일반 조합 의뢰 공로점 30점도 토큰 1개로 교환할 수 있어요.</small></p></details>
  ${goods().map(([type,title,cost,rows])=>category(type,title,cost,rows,shelf)).join('')}</section>`;
 }
 function offer(key){for(const [type,,cost,rows] of goods()){for(const [id,name] of rows)if(key===type+':'+id)return {type,id,name,cost};}return null;}
-function trade(offer){
- const {type,id,cost}=offer,s=S(),buy=store();if(reason(type,id,cost))return false;
+function trade(candidate){
+ const {type,id,cost}=candidate,s=S();
+ if(window.JVLEGENDSHIPS?.isReserved(id)){const live=offer(type+':'+id);if(type!=='ship'||!locally()||!live||live.cost!==cost||!window.JVLEGENDSHIPS.isLegend(id))return false;}
+ const buy=store();if(reason(type,id,cost))return false;
  if(type==='gear'){if(!JVITEM.give(id,2,true))return false;}
  if(type==='crew'){
   if(!C().joinImmediate(id,C().C[id].aff||60,'인물 의뢰 토큰으로 영입했어요.'))return false;
   buy.redeemed['crew:'+id]=1;
  }
  if(type==='ship'){
-  const ship={id,hp:1,posts:{}},p=J().PORTS[s.inPort];
-  if(s.fleet.length<(J().fleetMax||5))s.fleet.push(ship);
+  const ship={id,hp:1,posts:{}},p=J().PORTS[s.inPort];if(window.JVLEGENDSHIPS?.rig(id)?.native==='triangle')ship.sailRig='triangle';
+  if(window.JVLEGENDSHIPS?.isLegend(id)){const target=s.fleet.length<(J().fleetMax||5)?s.fleet:JVFL.dock();if(!Array.isArray(target))return false;if(target!==s.fleet)ship.at=p.ko;const before=target.length;target.push(ship);if(target.length!==before+1||target[before]!==ship)return false;}
+  else if(s.fleet.length<(J().fleetMax||5))s.fleet.push(ship);
   else{ship.at=p.ko;JVFL.dock().push(ship);}
-  if(own(SHIP_STORIES,id))buy.redeemed['ship:'+id]=1;
+  if(own(SHIP_STORIES,id)||window.JVLEGENDSHIPS?.isLegend(id))buy.redeemed['ship:'+id]=1;
  }
  buy.balance-=cost;return true;
 }

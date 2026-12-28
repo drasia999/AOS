@@ -136,12 +136,13 @@ function bioHTML(id){
   `<section class="cbio"><div class="cbio-content"><b class="cbio-title">인물 이야기</b><span class="cbio-hook">${text(hook)}</span></div></section>`;
 }
 function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let h='';
- if(tab==='stat'){h+=bioHTML(c.isH?'hero':c.id)+(window.JVSIG?.profile(c.id,S)||'')+`<div class="csec">능력치 <small>1~100 · 빨간 점선 = 전설 평균</small></div>`;
+ if(tab==='stat'){h+=`<details class="jv-char-extra"><summary>인물 소개·고유 능력</summary>${bioHTML(c.isH?'hero':c.id)}${window.JVSIG?.profile(c.id,S)||''}</details>`+`<div class="csec">능력치 <small>1~100 · 빨간 점선 = 전설 평균</small></div>`;
   const avg=[69,60,80,71,66];c.st.forEach((v,i)=>h+=bar(ST[i],STX[i],v,'',avg[i],i));
   if(window.JVITEM){const ib=JVITEM.stB(c.isH?'hero':c.id);if(ib.some(v=>v))h+=`<p style="font-size:13px;margin:2px 0">🎒 장비 보너스: ${ib.map((v,i)=>v?ST[i]+' +'+v:'').filter(Boolean).join(' · ')} <small>(아래 능력치 효과에도 모두 더해져요)</small></p>`;}
-  if(window.JVSTAT&&c.isH){const L=JVSTAT.lines();h+=`<div class="csec">⚙ 지금 능력치 효과 <small>장비 포함 · 60이 기준 · 80이면 확실히 느껴져요 ★</small></div><div class="stfx">${L.map((l,i)=>`<div><b>${ST[i]}</b> ${l.join(' · ')}</div>`).join('')}</div>`;}
+  if(window.JVSTAT&&c.isH){const L=JVSTAT.lines();h+=`<details class="jv-char-extra"><summary>능력치 효과 상세</summary><div class="csec">⚙ 지금 능력치 효과 <small>장비 포함 · 60이 기준 · 80이면 확실히 느껴져요 ★</small></div><div class="stfx">${L.map((l,i)=>`<div><b>${ST[i]}</b> ${l.join(' · ')}</div>`).join('')}</div></details>`;}
   h+=`<div class="csec">합계 <small>${c.st.reduce((a,b)=>a+b,0)} · 전설 평균 345 · 일반 선장 241</small></div>`;
-  const cap=window.JVSK?.capPoints?.()||1000;
+ }
+ if(tab==='skills'){const cap=window.JVSK?.capPoints?.()||1000;
   h+=`<div class="csec" data-detail-anchor="skills">숙련 <small>${window.JVSK?.capInfo?.()||'최대 Lv10'}</small></div><div class="cgrid2">`;
   SK.forEach(([k,id],j)=>{const v=Math.floor(c.sk[id]||0),L=window.JVSK?.lv?.(v)??Math.min(10,Math.floor(v/100));
    const txt=L>=10?'최고 · 1000':v>cap?`${v}/1000 · 기존 숙련 유지 · 성장 제한`:v>=cap?`${v}/1000 · 현재 성장 상한 도달`:`${v}/1000 · 다음 레벨까지 ${(L+1)*100-v}`;
@@ -153,8 +154,8 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   const scrolls=(S.tlearn||[]).filter(l=>!l.who);
   h+=`<div class="csec"><span>📜 특성첩 ${book.length+scrolls.length}</span> <small>얻었지만 아직 아무도 안 가진 특성 · 누르면 설명·「주기」</small></div>`;
   h+=book.length+scrolls.length?`<div class="tgrid">${book.map(t=>tslot(t,0,' gv')).join('')}${scrolls.map(l=>tslot(l.t,0,' gv',l)).join('')}</div>`:`<p style="font-size:13px;color:#6a5a44">비어 있어요. 항구 주막의 🥋 수련소에서 하급·중급 수련서를 사거나, 아래 업적·스승의 시험으로 상급 특성을 얻으면 여기 들어와요. 📖 수련서는 칸에 끼워 두면 항해한 날마다 익힘이 쌓여요. 같은 계열은 더 높은 등급을 주면 낮은 등급이 특성첩으로 돌아와 다른 동료에게 줄 수 있어요.</p>`;
-  h+=`<div class="csec"><span>🏅 특성 얻는 법</span> <small>🥋 수련소(하·중급) · ★ 업적 · 🧑‍🏫 스승의 시험 · 📖 이야기 사건·발견·왕명(나중)</small></div>${TR?TR.achHTML():''}
-  <p style="font-size:13px;margin:4px 0">🧑‍🏫 <b>스승의 시험</b>(상급·희귀): ${TR?TR.MASTERS.map(m=>`${m[0].split('(')[0]} 「${(T[m[1]]||[m[1]])[0]}」${S.trm&&S.trm[m[1]]?'✓':''}`).join(' · '):''} — 그 항구 주막에서, 일행 중 누군가 해당 능력치 75 이상이면 통과.</p>`;}
+  h+=`<details class="jv-char-extra"><summary>특성 얻는 법·스승</summary><div class="csec"><span>🏅 특성 얻는 법</span> <small>🥋 수련소(하·중급) · ★ 업적 · 🧑‍🏫 스승의 시험 · 📖 이야기 사건·발견·왕명(나중)</small></div>${TR?TR.achHTML():''}
+  <p style="font-size:13px;margin:4px 0">🧑‍🏫 <b>스승의 시험</b>(상급·희귀): ${TR?TR.MASTERS.map(m=>`${m[0].split('(')[0]} 「${(T[m[1]]||[m[1]])[0]}」${S.trm&&S.trm[m[1]]?'✓':''}`).join(' · '):''} — 그 항구 주막에서, 일행 중 누군가 해당 능력치 75 이상이면 통과.</p></details>`;}
  if(tab==='eq'&&window.JVITEM)h+=JVITEM.charHTML(c.isH?'hero':c.id);
  if(tab==='rec'){const d=S.duel||{win:0,lose:0,spFinish:0,cancel:0};
   if(c.isH)h+=`<div class="csec">직책 기록</div><div class="cchips"><span class="cchip">호감도 — (주인공) · 발휘율 100%</span></div>
@@ -192,10 +193,10 @@ function draw(){const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
  const roster=mates(),at=roster.findIndex(([id])=>id===who);
  const sel=roster.map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" ${faceAttrs(id)} alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
  scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" ${faceAttrs(c.isH?'hero':c.id)} onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>
- <section class="cmain">${sortBar()}<div class="cpicknav"><button class="sg-step" data-cstep="-1" aria-label="이전 인물"${at<=0?' disabled':''}>‹</button><div class="cpicks">${sel}</div><button class="sg-step" data-cstep="1" aria-label="다음 인물"${at>=roster.length-1?' disabled':''}>›</button></div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
- ${postBar()}<div class="cbody">${body()}</div></section></div>`;}
+ <section class="cmain">${sortBar()}<div class="cpicknav"><button class="sg-step" data-cstep="-1" aria-label="이전 인물"${at<=0?' disabled':''}>‹</button><div class="cpicks">${sel}</div><button class="sg-step" data-cstep="1" aria-label="다음 인물"${at>=roster.length-1?' disabled':''}>›</button></div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력</button><button class="btn sm${tab==='skills'?' main':''}" data-ct="skills">숙련·언어</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
+ <details class="jv-char-extra jv-char-post"><summary>직책 배치·관리</summary>${postBar()}</details><div class="cbody">${body()}</div></section></div>`;}
 function scrollY(){return scr.querySelector('.cbody')?.scrollTop||0;}
-function restore(focus,top){const box=scr.querySelector('.cbody');if(box)box.scrollTop=top;scr.querySelector(focus)?.focus();}
+function restore(focus,top){const box=scr.querySelector('.cbody');if(box)box.scrollTop=top;const target=scr.querySelector(focus);const details=target?.closest('details');if(details)details.open=true;target?.focus();}
 scr.addEventListener('keydown',e=>{
  e.stopPropagation();
  if(e.key==='Escape'&&scr.querySelector('.csort details[open]')){

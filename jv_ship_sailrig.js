@@ -2,7 +2,7 @@
 import './jv_ship_rig_catalog.js?v=2';
 const ID='hyeopseon';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=(lo,hi,x)=>{const t=clamp((x-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
-export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'',rig=record.id===ship&&record.sailRig==='triangle'?'triangle':'square',known=globalThis.JVSHIPRIGCATALOG?.[ship],native=known?.native||null,alternate=known?.alternates?.[rig]||null,supported=native===rig||!!alternate;return {id:ship,rig,native,alternate,supported,key:ship+':'+rig};}
+export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'',legend=globalThis.JVLEGENDSHIPS?.rig(ship),known=globalThis.JVSHIPRIGCATALOG?.[ship]||legend,native=known?.native||null,rig=legend?.native||(record.id===ship&&record.sailRig==='triangle'?'triangle':'square'),alternate=known?.alternates?.[rig]||null,supported=native===rig||!!alternate;return {id:ship,rig,native,alternate,supported,key:ship+':'+rig};}
 export function sailFile(request,meta){const a=request.alternate;return a&&meta?.file===a.base?a.file:meta?.file;}
 export function sailRendered(request,meta,file){return request.alternate&&file===request.alternate.file&&file!==meta.file?request.rig:request.native||'original';}
 export function sailStatus(request,rendered,reason=''){return {id:request.id,requested:request.rig,native:request.native,rendered,supported:request.supported,fallback:request.rig!==rendered,reason};}
