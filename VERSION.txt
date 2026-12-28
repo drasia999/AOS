@@ -1,1 +1,1 @@
-v0.40.100 (East Asia coastal material update; .99 prerequisite) 2026-12-29
+v0.40.101 (Wood-themed sort chooser; .100 prerequisite) 2026-12-29
