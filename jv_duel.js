@@ -106,7 +106,30 @@ function aiPick(me,foe,attacking){ // me = 컴퓨터
 function autoPick(){const p=D.p,e=D.e;if(D.turn==='p'){if(p.gauge>=100)return 'sp';const w=e.hp<e.max*.3?{hi:.5,mid:.3,lo:.2}:{hi:.3,mid:.45,lo:.25};let x=Math.random();for(const k in w){if((x-=w[k])<0)return k;}return 'mid';}
  if(D.pick==='sp')return p.gauge>=100?'sp':['hi','mid','lo'][Math.random()*3|0];const ht=($('dHint')||{}).textContent||'';if(/기색/.test(ht))return D.pick;return ['hi','mid','lo'][Math.random()*3|0];}
 function autoBtn(){const b=$('dAuto');if(!b)return;const show=D&&!D.tut&&typeof D.auto!=='function'&&!D.result;b.style.display=show?'':'none';if(!show)return;b.classList.toggle('on',!!D.autoOn);b.textContent=D.autoOn?'⏸ 자동 일기토 끄기':'🤖 자동 일기토 켜기';}
-function autoKick(){if(!D||!D.autoOn)return;clearTimeout(D.akT);D.akT=setTimeout(()=>{if(D&&D.autoOn&&!D.busy&&!D.result&&$('dBtns').children.length)play(autoPick());},450);}
+function autoKick(){if(!D||!D.autoOn)return;const battle=D;clearTimeout(battle.akT);battle.akT=setTimeout(()=>{if(D!==battle||!battle.autoOn||battle.busy||battle.result)return;if(batchMode(battle)){if(!battle.plan?.running)autoFillPlan();}else if($('dBtns').children.length)play(autoPick());},450);}
+const PLAN_N=5,PLAN_KEYS=['hi','mid','lo'];
+const batchMode=b=>!!(b&&!b.tut&&typeof b.auto!=='function');
+function plannedHeight(f,attacking,opponent){if(!attacking)return PLAN_KEYS[Math.floor(Math.random()*3)];const w=f.hp<f.max*.35?[.5,.3,.2]:[.3,.4,.3];let n=Math.random();for(let i=0;i<3;i++){n-=w[i];if(n<0)return PLAN_KEYS[i];}return 'mid';}
+function scheduledRole(b,i){return (i%2===0?b.turn:b.turn==='p'?'e':'p');}
+function newPlan(b){const first=b.turn;return {first,player:[],enemy:Array.from({length:PLAN_N},(_,i)=>plannedHeight(b.e,scheduledRole(b,i)==='e',b.p)),sig:[],nextSig:false,slots:[],index:0,running:false};}
+function roleAt(plan,i){return i%2===0?plan.first:plan.first==='p'?'e':'p';}
+// At the opening of each committed exchange, a filled gauge overrides that side's exact slot.
+// If only the nominal defender is full, their special becomes this exchange's attack;
+// if both are full the ordinary resolver's simultaneous-special cancellation is used.
+function plannedExchange(b,plan){const i=plan.index,scheduled=roleAt(plan,i),pFull=b.p.gauge>=100,eFull=b.e.gauge>=100;const p=pFull?'sp':plan.player[i],e=eFull?'sp':plan.enemy[i];return {i,scheduled,attacker:pFull&&!eFull?'p':eFull&&!pFull?'e':scheduled,p,e,overrideP:pFull,overrideE:eFull,resolved:false};}
+const planLabel=k=>k==='sp'?'필살':k?H[k]?.[0]||'—':'—';
+function planPanel(){const host=$('dPlan');if(!host)return;const b=D,q=b?.plan;if(!batchMode(b)||!q){host.hidden=true;host.innerHTML='';return;}host.hidden=false;const label=b.result?'결투 종료':q.running?`${Math.min(PLAN_N,q.index+1)} / ${PLAN_N}합 · 연속 공방`:`${q.player.length} / ${PLAN_N}개 명령 선택`;
+ host.innerHTML=`<div class="dplan-head"><b>${label}</b><small>${q.running?'선택한 순서대로 자동 진행':'상·중·하단을 미리 선택하세요'}</small></div><div class="dplan-slots" role="list" aria-label="5합 명령">${Array.from({length:PLAN_N},(_,i)=>{const z=q.slots[i],k=q.player[i],active=q.running&&q.index===i&&!b.result,done=!!z?.resolved;const mark=z?.overrideP?'★':q.sig[i]?'✦':'';return `<span role="listitem" class="dplan-slot${active?' current':''}${done?' done':''}${z?.overrideP||z?.overrideE?' ultimate':''}"><small>${i+1} · ${roleAt(q,i)==='p'?'공격':'방어'}</small><b>${mark}${planLabel(z?.p||k)}</b><small>적 ${z?planLabel(z.e):'?'}</small></span>`;}).join('')}</div>`;
+}
+function planInputUI(){const b=D;if(!b||b.busy||b.result)return;const q=b.plan||(b.plan=newPlan(b));if(q.running)return schedulePlanNext();draw();planPanel();const idx=q.player.length,role=roleAt(q,Math.min(idx,PLAN_N-1));$('dMsg').textContent=idx===PLAN_N?'⚔ 5개 명령 준비 — 연속 공방을 시작할까요?':`⚔ ${idx+1}번째 명령 · ${role==='p'?'공격':'방어'}`;$('dHint').textContent='게이지 100이면 다음 합은 필살기로 자동 대체되고, 선택했던 칸은 소모돼요. 둘 다 100이면 상쇄돼요.';
+ const sig=b.p.sig,canSig=!!(sig&&idx<PLAN_N&&sigAttack(sig)===(role==='p'));const buttons=idx<PLAN_N?PLAN_KEYS.map(k=>[k,H[k][1]+' '+H[k][0]]):[];
+ $('dBtns').innerHTML=buttons.map(([k,t])=>`<button type="button" class="btn" data-plan="${k}">${t}</button>`).join('')+(canSig?`<button type="button" class="btn ${q.nextSig?'main':''}" data-plan="sig" aria-pressed="${q.nextSig}">✦ ${sigText(sig.name)}</button>`:'')+`<button type="button" class="btn" data-plan="undo" ${idx?'':'disabled'}>↶ 취소</button><button type="button" class="btn main" data-plan="go" ${idx===PLAN_N?'':'disabled'}>⚔ 5합 시작</button>`;autoBtn();autoKick();
+}
+function appendPlan(k){const q=D?.plan;if(!q||q.running||q.player.length>=PLAN_N||!PLAN_KEYS.includes(k))return;q.player.push(k);q.sig.push(q.nextSig);q.nextSig=false;planInputUI();}
+function commitPlan(){const b=D,q=b?.plan;if(!q||q.running||b.busy||b.result||q.player.length!==PLAN_N)return;clearTimeout(b.akT);q.running=true;q.index=0;$('dBtns').innerHTML='';planPanel();schedulePlanNext();}
+function autoFillPlan(){const b=D,q=b?.plan;if(!q||q.running||b.busy||b.result)return;while(q.player.length<PLAN_N){const i=q.player.length,attack=roleAt(q,i)==='p';q.player.push(plannedHeight(b.p,attack,b.e));q.sig.push(!!(b.p.sig&&sigAttack(b.p.sig)===attack));}q.nextSig=false;commitPlan();}
+function schedulePlanNext(){const b=D,q=b?.plan;if(!q?.running||b.busy||b.result)return;if(q.index>=PLAN_N){b.plan=newPlan(b);return planInputUI();}clearTimeout(b.planT);b.planT=setTimeout(()=>{if(D!==b||b.result||b.busy||b.plan!==q)return;const slot=plannedExchange(b,q);q.slots[q.index]=slot;planPanel();play(slot.p,slot);},b.fast?1:100);}
+
 function hintChance(me,foe){let c=(me.ji-foe.ji)>=10?(me.ji-foe.ji)/150:0;if(has(me,'read'))c+=.15;return Math.min(.6,c);}
 
 // ── 화면 ──
@@ -216,11 +239,12 @@ body:has(#duel.on) #jv-notice-fly{visibility:hidden}
  #duel .dbtns .btn small{font-size:10px}
 }
 `;
-const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+const planCss=`#duel .dplan[hidden]{display:none!important}#duel .dplan{box-sizing:border-box;width:min(100%,500px);margin:0 auto 5px;color:#f7e7b8;background:#162a33de;border:1px solid #b8914f;border-radius:7px;padding:4px 7px}#duel .dplan-head{display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:12px}#duel .dplan-head small{font-size:10px;color:#e9d0a0}#duel .dplan-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:3px}#duel .dplan-slot{display:flex;flex-direction:column;text-align:center;line-height:1.13;padding:3px 1px;border:1px solid #665633;border-radius:4px;background:#493820;color:#f5e4b7}#duel .dplan-slot b{font-size:14px}#duel .dplan-slot small{font-size:10px;white-space:nowrap}#duel .dplan-slot.current{border-color:#ffdfa2;background:#70502a;box-shadow:inset 0 0 8px #ffcb6b77}#duel .dplan-slot.done{background:#293c31;color:#c5e0ca}#duel .dplan-slot.ultimate{border-color:#e7a847;color:#ffdc89}#duel .dbtns [data-plan]{min-width:56px;min-height:40px;padding:4px 7px;white-space:nowrap}#duel .dbtns [data-plan]:disabled{opacity:.45;pointer-events:none}@media(max-height:460px){#duel .dplan{padding:2px 5px;margin-bottom:2px}#duel .dplan-slot{padding:1px}#duel .dplan-slot b{font-size:11px}#duel .dplan-slot small,#duel .dplan-head small{font-size:9px}#duel .dplan-head{font-size:10px}#duel .dbtns [data-plan]{min-height:34px;min-width:47px;padding:2px 5px}#duel .dauto{margin-top:2px}}@media(max-width:460px){#duel .dplan-head{font-size:11px}#duel .dplan-slot small{font-size:9px}#duel .dbtns [data-plan]{font-size:12px;padding:3px 5px;min-width:54px}}`;
+const st=document.createElement('style');st.textContent=css+planCss;document.head.appendChild(st);
 const scr=document.createElement('div');scr.id='duel';scr.className='scr';
 scr.innerHTML=`<div class="dtop"><div class="dcard" id="dcL"></div><div class="dcard r" id="dcR"></div></div>
 <div class="dstage" id="dStage"><div class="dfig l" id="dfL"></div><div class="dfig r" id="dfR"></div><div class="dslash" id="dSl"></div><div class="dflash" id="dFl"></div></div>
-<div class="dbot"><section class="dreport"><div class="dmsg" id="dMsg"></div><div class="dhint" id="dHint"></div></section><div class="dactions"><div class="dbtns" id="dBtns"></div><div class="dauto"><button class="btn sm" id="dAuto" type="button"></button></div></div></div>`;
+<div class="dbot"><section class="dreport"><div class="dmsg" id="dMsg"></div><div class="dhint" id="dHint"></div></section><div class="dactions"><div class="dplan" id="dPlan" hidden></div><div class="dbtns" id="dBtns"></div><div class="dauto"><button class="btn sm" id="dAuto" type="button"></button></div></div></div>`;
 document.body.appendChild(scr);
 const A0='assets/';
 function duelFace(f){
@@ -330,7 +354,7 @@ function reliefOffer(){
  }
  return true;
 }
-function turnUI(){if(reliefOffer())return;const a=D.turn==='p';if(D.tut){if(a&&D.rounds>=4)D.p.gauge=100;D.e.gauge=Math.min(D.e.gauge,50);}draw();$('dHint').textContent='';
+function turnUI(){if(reliefOffer())return;if(batchMode(D)){if(D.plan?.running&&D.plan.index<PLAN_N){planPanel();return schedulePlanNext();}if(!D.plan||D.plan.index>=PLAN_N)D.plan=newPlan(D);return planInputUI();}const a=D.turn==='p';if(D.tut){if(a&&D.rounds>=4)D.p.gauge=100;D.e.gauge=Math.min(D.e.gauge,50);}draw();$('dHint').textContent='';
  if(a){$('dMsg').textContent='⚔ 공격 차례 — 어디를 벨까?';
   const l=[['hi','⬆ 상단','세게 ×1.3 · 막히면 빈틈'],['mid','➡ 중단','보통 · 막혀도 기세↑'],['lo','⬇ 하단','약하게 · 맞히면 휘청']];
   if(D.p.gauge>=100)l.push(['sp','💥 필살기','막을 수 없음 ×2.4','sp']);if(!D.tut&&D.p.sig&&!D.p.sig.used&&sigAttack(D.p.sig))l.push(['sig',(window.JVSIG?.icon(D.p.sig.effect,26)||'✦ ')+D.p.sig.name,sigHelp(D.p.sig)]);btns(l);}
@@ -340,17 +364,19 @@ function turnUI(){if(reliefOffer())return;const a=D.turn==='p';if(D.tut){if(a&&D
   if(D.pick==='sp')$('dHint').textContent='⚠ 상대 기운이 끓어오른다!';}
   const l=[['hi','⬆ 상단 막기','상단을 막음'],['mid','➡ 중단 막기','중단을 막음'],['lo','⬇ 하단 막기','하단을 막음']];
   if(D.p.gauge>=100)l.push(['sp','💥 맞필살','상대 필살기와 상쇄','sp']);if(!D.tut&&D.p.sig&&!D.p.sig.used&&!sigAttack(D.p.sig))l.push(['sig',(window.JVSIG?.icon(D.p.sig.effect,26)||'✦ ')+D.p.sig.name,sigHelp(D.p.sig)]);btns(l);}autoBtn();autoKick();}
-async function play(ch){if(!D||D.busy||D.result)return;const battle=D;D.busy=true;$('dBtns').innerHTML='';
- const pA=D.turn==='p';const a=pA?D.p:D.e,d=pA?D.e:D.p;const ah=pA?ch:D.pick;let dh=pA?aiPick(D.e,D.p,false):ch;if(D.tut&&pA)dh=ah==='sp'?'mid':['hi','mid','lo'].find(k=>k!==ah);
+async function play(ch,slot=null){if(!D||D.busy||D.result||batchMode(D)&&!slot)return;const battle=D;D.busy=true;$('dBtns').innerHTML='';
+ const pA=slot?slot.attacker==='p':D.turn==='p';const a=pA?D.p:D.e,d=pA?D.e:D.p;const ah=slot?(pA?slot.p:slot.e):pA?ch:D.pick;let dh=slot?(pA?slot.e:slot.p):pA?aiPick(D.e,D.p,false):ch;if(D.tut&&pA)dh=ah==='sp'?'mid':['hi','mid','lo'].find(k=>k!==ah);
+ if(slot&&D.p.sig){D.p.sig.armed=!!(D.plan.sig[slot.i]&&sigAttack(D.p.sig)===pA&&ch!=='sp');}
+
  if(pA)D.pick=ch;a.open=a.nextMul||1;a.nextMul=0;
  const aEl=pA?$('dfL'):$('dfR'),dEl=pA?$('dfR'):$('dfL');
  const nm=k=>k==='sp'?'필살기':H[k][0];
- $('dMsg').textContent=`${a.ko}: ${nm(ah)}${pA?'':' !'}`;
+ $('dMsg').textContent=`${slot?`[${slot.i+1}/5] `:''}${a.ko}: ${nm(ah)}${pA?'':' !'}`;if(slot)$('dHint').textContent=`내 ${planLabel(slot.p)} · 상대 ${planLabel(slot.e)}${slot.overrideP||slot.overrideE?' · 게이지 충족으로 자동 필살기':''}`;
  frame(aEl,a,ah==='sp'?6:3);if(ah==='sp'){$('dFl').classList.remove('go');void $('dFl').offsetWidth;$('dFl').classList.add('go');snd('melee_cry',.9);}
  await wait(ah==='sp'?520:300);if(D!==battle)return;
  strikePose(aEl,true,ah==='sp');await wait(170);if(D!==battle)return;
  const sig=D.p.sig;if(sig&&!sig.used&&(D.auto||D.autoOn)&&((pA&&sigAttack(sig))||(!pA&&!sigAttack(sig)))&&ch!=='sp')sig.armed=true;
- const tried=!!(sig?.armed&&!sig.used&&ch!=='sp');const r=resolve(a,d,ah,dh);if(tried&&!sig.used){sig.used=true;sig.armed=false;(r.sig||=[]).push(sig.name+' (시도 종료)');}else if(sig)sig.armed=false;
+ const tried=!!(sig?.armed&&!sig.used&&ch!=='sp');const r=resolve(a,d,ah,dh);if(slot){slot.resolved=true;slot.outcome=r.cancel?'상쇄':r.hit?'적중':r.blocked?'방어':'회피';planPanel();}if(tried&&!sig.used){sig.used=true;sig.armed=false;(r.sig||=[]).push(sig.name+' (시도 종료)');}else if(sig)sig.armed=false;
  if(D.tut){if(pA){if(ah==='sp'){D.e.hp=0;}else D.e.hp=Math.max(D.e.hp,Math.ceil(D.e.max*.3));}else D.p.hp=Math.max(D.p.hp,Math.ceil(D.p.max*.4));}
  frame(aEl,a,ah==='sp'?7:4);if(r.cancel)strikePose(dEl,true,true);strikeFx(aEl,ah,r.cancel);
  if(r.cancel){frame(dEl,d,7);strikeSound('parry',.97);num(dEl,'상쇄!','blk');$('dMsg').textContent='💥 필살기끼리 부딪쳐 상쇄!';D.stat.cancel++;}
@@ -364,7 +390,7 @@ async function play(ch){if(!D||D.busy||D.result)return;const battle=D;D.busy=tru
  if(d.hp>0)frame(dEl,d,0);
  if(a.hp<=0&&d.hp>0){frame(aEl,a,8);await wait(900);if(D!==battle)return;return end(d===D.p);}
  if(d.hp<=0){frame(dEl,d,8);if(ah==='sp'&&a===D.p)D.stat.spFinish=1;await wait(900);if(D!==battle)return;return end(a===D.p);}
- await wait(650);if(D!==battle)return;D.turn=pA?'e':'p';D.rounds++;if(D.p.sig){D.p.sig.used=false;D.p.sig.armed=false;}D.busy=false;
+ await wait(slot?300:650);if(D!==battle)return;D.turn=slot?(slot.scheduled==='p'?'e':'p'):(pA?'e':'p');D.rounds++;if(slot)D.plan.index++;if(D.p.sig){D.p.sig.used=false;D.p.sig.armed=false;}D.busy=false;
  turnUI();if(D.auto)play(D.auto(D));}
 function josa(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'이':'가';}
 function josa2(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'을':'를';}
@@ -377,10 +403,10 @@ function end(win){if(!D||D.result)return;const s=JV.S;try{JV.sfx(win?'duel_win':
  if(win){s.duel.win++;s.duel.spFinish+=D.stat.spFinish;}else s.duel.lose++;s.duel.cancel+=D.stat.cancel;
  D.result=win?'win':'lose';$('dMsg').textContent=win?`🏆 ${D.p.ko} 승리! (${D.rounds+1}합)`:inNavalMelee()?`💢 ${D.p.ko} 패배… 상처를 입고 물러났어요`:D.practice?`💢 ${D.p.ko} 패배… (다치진 않았어요 — 연습이니까)`:`💢 ${D.p.ko} 패배…`;
  $('dHint').textContent=`겨루기 기록: ${s.duel.win}승 ${s.duel.lose}패 · 필살기로 끝냄 ${s.duel.spFinish} · 상쇄 ${s.duel.cancel}`;
- snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;clearTimeout(D.akT);autoBtn();if(!D.storyMarker)notifyResult(D,win);try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}const finished=D;if(inNavalMelee()&&D.autoOn&&D.autoReturn)setTimeout(()=>{if(D===finished&&D.autoOn&&D.result)leaveDuel();},900);btns(D.tut?[['back','← 주막으로','겨루기 끝']]:inNavalMelee()?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:D.practice?[['again','↻ 다시','같은 상대와'],['back','겨루기 종료','원래 화면으로']]:[['back','겨루기 종료','이야기·의뢰 계속']]);}
-function detachDuel(){const b=D;clearTimeout(b.akT);window.JVCHAR3D?.end(b.native3d);D=null;scr.classList.remove('on');return b;}
+ snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;clearTimeout(D.akT);clearTimeout(D.planT);planPanel();autoBtn();if(!D.storyMarker)notifyResult(D,win);try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}const finished=D;if(inNavalMelee()&&D.autoOn&&D.autoReturn)setTimeout(()=>{if(D===finished&&D.autoOn&&D.result)leaveDuel();},900);btns(D.tut?[['back','← 주막으로','겨루기 끝']]:inNavalMelee()?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:D.practice?[['again','↻ 다시','같은 상대와'],['back','겨루기 종료','원래 화면으로']]:[['back','겨루기 종료','이야기·의뢰 계속']]);}
+function detachDuel(){const b=D;clearTimeout(b.akT);clearTimeout(b.planT);window.JVCHAR3D?.end(b.native3d);D=null;scr.classList.remove('on');return b;}
 function leaveDuel(){if(!D?.result)return;const b=detachDuel(),w=b.result==='win';if(b.storyMarker)notifyResult(b,w);if(b.onBack)return b.onBack(w);if(window.JVSTORY?.running||document.querySelector('#story.on'))return;return JV.S.inPort==null?JV.startSea(true):JV.portUI(JV.curTab||'inn');}
-scr.addEventListener('click',e=>{if(e.target.closest('#dAuto')&&D){if(D.result||D.tut)return;D.autoOn=!D.autoOn;if(D.nav&&window.JVNAV&&JVNAV.B)JVNAV.B.melAuto=D.autoOn;snd('ui_click',.6);if(!D.autoOn)clearTimeout(D.akT);autoBtn();autoKick();return;}const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
+scr.addEventListener('click',e=>{if(e.target.closest('#dAuto')&&D){if(D.result||D.tut)return;D.autoOn=!D.autoOn;if(D.nav&&window.JVNAV&&JVNAV.B)JVNAV.B.melAuto=D.autoOn;snd('ui_click',.6);if(!D.autoOn)clearTimeout(D.akT);autoBtn();autoKick();return;}const pb=e.target.closest('[data-plan]');if(pb&&D&&batchMode(D)){if(D.busy||D.result||D.plan?.running)return;const q=D.plan,k=pb.dataset.plan;snd('ui_click',.6);if(k==='undo'){q.player.pop();q.sig.pop();q.nextSig=false;return planInputUI();}if(k==='sig'){q.nextSig=!q.nextSig;return planInputUI();}if(k==='go')return commitPlan();return appendPlan(k);}const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
  if(k==='back')return leaveDuel();if(k==='again'){if(D.result&&D.practice)return start(D.foeId);return;}if(D.result||D.busy)return;if(k==='sig'){const x=D.p.sig;if(!x||x.used||D.tut||(D.turn==='p')!==(sigAttack(x)))return;x.armed=!x.armed;b.classList.toggle('main',x.armed);b.setAttribute('aria-pressed',String(x.armed));b.querySelector('small').textContent=x.armed?'높이를 골라 기술 사용':sigHelp(x);draw();return;}const expected=tutWant();if(expected&&k!==expected){const el=$('dBtns').querySelector(`[data-d="${expected}"]`);if(el)el.focus();$('dMsg').textContent='연습에서는 강조된 동작을 선택하세요';return;}play(k);});
 // J 12-19: 선장보다 무력이 높은 동료가 있으면 「대신 나서기」를 물어봄 (S.dsubOff = 늘 내가)
 function subBest(fo){const s=JV.S;if(!window.JVSTAT||!window.JVCOMP)return null;const hv=JVSTAT.st('hero')[1];let b=null;
@@ -415,10 +441,10 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  frame($('dfL'),p,0);frame($('dfR'),e,0);strikePose($('dfL'),false);strikePose($('dfR'),false);
  document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));sizeDuel();
  const relief=opt?.nav&&Number.isInteger(D.duelFi)?subChoices(e,D).filter(x=>x.v>=55).map(x=>x.w):[];D.native3d=window.JVCHAR3D?.beginDuel($('dStage'),p,e,relief,!!D.fast)||null;try{JV.playBgm('duel');}catch(err){}
- draw();$('dMsg').textContent=`${fo.ko}: 「${fo.line}」`;$('dHint').textContent='';$('dBtns').innerHTML='';autoBtn();
+ draw();planPanel();$('dMsg').textContent=`${fo.ko}: 「${fo.line}」`;$('dHint').textContent='';$('dBtns').innerHTML='';autoBtn();
  setTimeout(()=>{if(D!==battle||D.result)return;turnUI();if(D.auto)play(D.auto(D));},D.fast?1:900);}
 function listHTML(){const s=JV.S;const d=s.duel||{win:0,lose:0};const src=DH[s.hero]||DH.haeram;
- return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>정확한 방어·공격 적중·회피·반격으로 기세를 모아요. 인물마다 충전 리듬이 다르며 게이지 100에서 필살기를 쓸 수 있어요.'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
+ return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('상·중·하단 5개를 미리 고른 뒤 연속 공방을 시작해요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>기세 100이면 다음 합의 명령이 자동 필살기로 바뀌고 그 칸을 소모해요. 두 사람 모두 100이면 상쇄돼요.'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
 function tutWant(){if(!D||!D.tut||D.busy)return null;if(D.result)return 'back';if(D.turn==='p')return D.p.gauge>=100?'sp':(D.rounds===0?'hi':D.rounds===2?'lo':'mid');return D.pick;}
 function abort(){if(!D)return false;const b=detachDuel(),w=b.result==='win';if(b.storyMarker){if(b.result)notifyResult(b,w);else if(JV.S?.[b.storyMarker.key]===b.storyMarker.value)JV.S[b.storyMarker.key]=null;}try{if(b.onBack)b.onBack(w);}catch(e){console.error(e);}return true;}
 window.JVDUEL={localThugArt,localThugCulture,abort,tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
