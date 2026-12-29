@@ -40,6 +40,16 @@ export function eastAsiaSurfaceWeights(lo,la,h,slope,shore,density=.55){
  const high=soil*eastEase(3.0,10.0,h),rock=soil*eastEase(.38,1.10,slope)*eastEase(.5,5.8,h);
  return {w,jp,plain,high,rock,forest:soil*(.28+.72*Math.max(0,Math.min(1,density)))*(1-.78*plain)};
 }
+// Southeastern mainland coastal art only: humid Zhejiang/Fujian hills and lower Yangtze plains.
+// Soft visual zones, not historical borders, agricultural surveys, or gameplay regions.
+export function mingCoastSurfaceWeights(lo,la,h,slope,shore,density=.55){
+ const lower=eastBox(lo,la,117.8,122.5,28.4,33.6,.65),south=eastBox(lo,la,115.8,120.9,23.0,29.2,.65);
+ const w=Math.max(lower,south),southness=south/(lower+south||1),soil=shore==null?eastEase(.30,1.40,h):eastEase(.60,2.70,shore);
+ const plain=soil*(1-eastEase(1.4,5.4,h))*(1-eastEase(.14,.58,slope));
+ const rock=soil*eastEase(.34,1.05,slope)*eastEase(.6,5.8,h);
+ const forest=soil*(.35+.65*Math.max(0,Math.min(1,density)))*(1-.80*plain);
+ return {w,southness,soil,plain,rock,forest};
+}
 // Synchronous compatibility for callers and deterministic geometry tests.
 export function buildCoastalScene(T,args){const work=buildCoastalSceneSteps(T,args);let r;do{r=work.next()}while(!r.done);return r.value;}
 // Exact same geometry decisions/order, but checkpoints let the sailing renderer time-slice visual preparation.
@@ -59,7 +69,7 @@ export function* buildCoastalSceneSteps(T,{lon,lat,project,water,revealed,ports,
  const surfaceMap=new Map(),verts=[],apronVerts=[],apronColors=[],colors=[],shoreFactors=[],normals=[],normal=new T.Vector3(),color=new T.Color(),sand=new T.Color(),sod=new T.Color(),stone=new T.Color();let bad=0,hidden=0,wet=0,refinedFaces=0,fullFaces=0;
  const ease=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
  const ucos=Math.max(.15,Math.cos(lat*Math.PI/180)),biomeMix={},biomeNature={},biomeFaces=Array(15).fill(0);
- const eastNearby=lon>119&&lon<152&&lat>25&&lat<51,eastData=[],eastTint=new T.Color(),eastRock=new T.Color();let eastWeight=0,eastPlain=0;
+ const eastNearby=lon>119&&lon<152&&lat>25&&lat<51,mingNearby=lon>111&&lon<128&&lat>18&&lat<39,eastData=[],eastTint=new T.Color(),eastRock=new T.Color();let eastWeight=0,eastPlain=0;
  function hf(i,j){const x=Math.floor(i),y=Math.floor(j),u=i-x,v=j-y,hs=[height(x,y),height(x+1,y),height(x+1,y+1),height(x,y+1)];return u+v<=1?hs[0]+u*(hs[1]-hs[0])+v*(hs[3]-hs[0]):hs[2]+(1-u)*(hs[3]-hs[2])+(1-v)*(hs[1]-hs[2]);}
  const shapeScores=new Map();function shapeScore(i,j){if(!proof)return null;const k=i.toFixed(4)+','+j.toFixed(4);if(shapeScores.has(k))return shapeScores.get(k);const d=proof.distance(...geog(i,j));if(d==null){shapeScores.set(k,null);return null;}if(d< -3){shapeScores.set(k,d);return d;}if(d>5&&[0,2,4,6].every(z=>water(...geog(i+Math.cos(z*Math.PI/4)*.23,j+Math.sin(z*Math.PI/4)*.23))===false)){shapeScores.set(k,5.1);return 5.1;}let wet=0;for(let z=0;z<8;z++){const a=z*Math.PI/4;if(water(...geog(i+Math.cos(a)*.23,j+Math.sin(a)*.23))!==false)wet++;}const rounded=5.1-wet,score=Math.min(d,rounded);shapeScores.set(k,score);return score;}function rawDetailHeight(i,j){const h=hf(i,j),d=proof?.distance(...geog(i,j)),score=shapeScore(i,j);return d==null?h:Math.max(.035,h*ease(.0,4.5,d)*ease(0,1.4,score));}
  const graded=[];for(const spec of landmarks){yield;if(!revealed(spec.lon,spec.lat)||water(spec.lon,spec.lat)!==false||dist(spec.lon,spec.lat,lon,lat)>170)continue;const [x,z]=project(spec.lon,spec.lat),cos=Math.max(.15,Math.cos(lat*Math.PI/180)),foot=Math.hypot(spec.ratio[0],spec.ratio[2])*.55*spec.m,inner=foot+4.1,outer=inner+3.9;let ok=true;for(let r0 of [0,inner,outer])for(let k=0;k<16;k++){const a=k*Math.PI/8,lo=wrap(lon+(x+Math.cos(a)*r0)/(66*cos)),la=lat-(z+Math.sin(a)*r0)/66;if(water(lo,la)!==false||!revealed(lo,la)||(proof?.distance(lo,la)??2)<=.6)ok=false;}if(!ok)continue;const i=(lon+wrap(spec.lon-lon))/r,j=-spec.lat/r,H=['ayutthaya','liuhe'].includes(spec.id)?Math.max(.62,rawDetailHeight(i,j)):rawDetailHeight(i,j);graded.push({id:spec.id,x,z,inner,outer,H});}
@@ -78,7 +88,7 @@ export function* buildCoastalSceneSteps(T,{lon,lat,project,water,revealed,ports,
   const bio=sampleCoastalBiome(biome,lo,la,biomeMix);if(bio){biomeFaces[bio.id]++;sod.setHSL(bio.hue+(.5-patch)*.024,bio.saturation*(.91+.18*patch),bio.lightness*(.83+.34*patch));}
   stone.setHSL(.10,.13,.32+patch*.10);
   const soil=d==null?ease(.30,1.40,h):ease(.5,2.5,d);color.copy(sand).lerp(sod,soil).lerp(stone,ease(.80,1.60,sl)*ease(2.0,5.8,h)*.75);
-  if(eastNearby){const e=eastAsiaSurfaceWeights(lo,la,h,sl,d,bio?.density??.55);let field=0;if(e.w>0){
+  if(eastNearby||mingNearby){const e=eastNearby?eastAsiaSurfaceWeights(lo,la,h,sl,d,bio?.density??.55):{w:0};let field=0,regionWeight=e.w;if(e.w>0){
    const macro=.5+.5*Math.sin(lo*13.7+Math.sin(la*8.6))*Math.cos(la*12.1+Math.sin(lo*6.4)),micro=.5+.5*Math.sin(lo*57.1+Math.cos(la*38))*Math.cos(la*48.7);
    // Deep green wooded slopes, muted olive valley meadows, exposed slate/granite
    // on steeper elevations. No fabricated historical land-use boundaries.
@@ -90,7 +100,19 @@ export function* buildCoastalSceneSteps(T,{lon,lat,project,water,revealed,ports,
    // Subtle graphic cultivated-clearings motif near known ports, only flat dry lowlands.
    let near=0;if(e.plain>.06)for(const p of ports){const t=dist(lo,la,p.lon,p.lat);if(t<45)near=Math.max(near,1-eastEase(12,45,t));}
    field=e.plain*near*(.24+.76*eastEase(.37,.72,macro));eastWeight=Math.max(eastWeight,e.w);eastPlain=Math.max(eastPlain,field);
-  }eastData.push(e.w,field);}
+  }else if(mingNearby){const m=mingCoastSurfaceWeights(lo,la,h,sl,d,bio?.density??.55);if(m.w>0){
+   const broad=.5+.5*Math.sin(lo*12.1+Math.sin(la*9.3))*Math.cos(la*10.2+Math.sin(lo*7.3)),fine=.5+.5*Math.sin(lo*53.9+Math.cos(la*36))*Math.cos(la*47.1);
+   // Jade/olive lowlands, damp deeper leaf cover, muted exposed stone; original shader/materials only.
+   eastTint.setHSL(.255+.023*m.southness+.014*broad,.45+.10*broad,.24+.056*broad+.018*fine-.055*m.forest);
+   eastRock.setHSL(.075+.020*m.southness,.18,.32+.09*fine);eastTint.lerp(eastRock,m.rock*.68);
+   sod.setHSL(.201+.040*broad+.012*m.southness,.41+.11*broad,.30+.085*broad);eastTint.lerp(sod,m.plain*.76);
+   eastRock.setHSL(.11,.24,.46+.08*fine);eastTint.lerp(eastRock,1-m.soil);
+   color.lerp(eastTint,m.w*.73*m.soil);
+   let near=0;if(m.plain>.06)for(const p of ports){const t=dist(lo,la,p.lon,p.lat);if(t<36)near=Math.max(near,1-eastEase(10,36,t));}
+   // Same restrained world-space material motif, only dry flatter ground near known ports.
+   field=m.plain*near*(.16+.60*eastEase(.40,.74,broad));regionWeight=m.w*m.soil;
+   eastWeight=Math.max(eastWeight,regionWeight);eastPlain=Math.max(eastPlain,field);
+  }}eastData.push(regionWeight,field);}
   const frost=Math.max(0,Math.min(1,(Math.abs(la)-(la<0?56:62))/10));if(frost>0){stone.setHex(0xd7e7eb);color.lerp(stone,frost*(.82+.18*patch));}
  return color;
  }
