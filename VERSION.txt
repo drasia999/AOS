@@ -1,1 +1,1 @@
-v0.40.105 (Five-exchange duel command queue; private candidate) 2026-12-30
+v0.40.106 (Brisk five-exchange duel pacing; private candidate) 2026-12-30
