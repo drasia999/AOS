@@ -972,7 +972,7 @@ function beginBoard(a,b,Q,hookSkill=null){
  const extra=sigM||hookSkill,single=Q||!!(B.lskBd||B.lskRun);
  const c0={p:p.crew,e:e.crew};B.board.sp=Q?0:B.fast?.35:1;
  B.board.allies=Q?[]:boardAllies(p);
- if(extra&&!single)log(`✦ ${extra.who} · ${extra.name}: 싸울 선원이 남으면 다음 합을 이어 가요`);
+ if(extra&&!single)log(`✦ ${extra.who} · ${extra.name}: 백병전 기세를 이어 가요`);
  makeUnits();window.JVCHAR3D?.beginBoard(B.board);return {bd:B.board,c0,extra,single};
 }
 async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
@@ -1005,7 +1005,8 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
   const outcome=boardOutcome(bd,c0,a===p);res=outcome.res;
   if(outcome.rout){bd.phase=outcome.rout;log(outcome.rout==='rout_e'?'🏳 적 선원들이 무기를 버리고 항복해요!':'💨 우리 선원들 사기가 꺾여 물러나요…');await sleep(900*sp);if(!active())return null;}
   if(res||!nextBoardRound(bd,round,extra,single))break;
-  bd.phase='between';log(`⚔ 양쪽 모두 버티고 있어요. ${round+1}합을 이어 가요`);await sleep(500*sp);if(!active())return null;
+  // The existing continuation check is an internal damage checkpoint, never a visual reset.
+  await sleep(500*sp);if(!active())return null;
  }
  if(!res)res=a===p?'repel':'erepel';
  const encounter=B,result=settleBoard(p,e,res,c0,Q);B.board.phase=res==='p'&&e.gone!=='captured'?'surrendered':res;if(!Q)boardSoundStop();await sleep(Q?0:1100);if(B!==encounter)return null;B.board=null;busy=false;if(!Q)checkEnd();return result;}
@@ -1222,16 +1223,15 @@ function boardSoundEvent(kind,actors,now,G){
 }
 function boardSoundFrame(bd,G,el,people){
  const a=BOARD_FOLEY,now=performance.now();if(!a.bus||a.ctx?.state!=='running'||bd.phase!=='fight'||!bd.sp)return;
- let state=a.seen.get(bd);if(!state||state.round!==bd.round||el<state.el){state={round:bd.round,el,frames:new WeakMap(),charge:false};a.seen.set(bd,state);}
+ let state=a.seen.get(bd);if(!state){state={el,frames:new WeakMap(),charge:false};a.seen.set(bd,state);}
  state.el=el;
  const ev={charge:[],swing:[],clash:[],guard:[],voice:[],fall:[],hurt:[],arrow:[]};
  for(const p of people){
   const {u,f,dead,shot}=p,old=state.frames.get(u);state.frames.set(u,{f,dead,shot});
-  if(!state.charge&&el<RT.charge&&!dead&&!u.rear)ev.charge.push(p);
-  if(dead){if(!old?.dead&&u.dead===bd.round&&el>=RT.impact&&el<RT.impact+300){ev.fall.push(p);ev.hurt.push(p);}continue;}
-  if(el>=RT.impact)continue;
+  if(!state.charge&&!dead&&!u.rear&&(f===1||f===2))ev.charge.push(p);
+  if(dead){if(!old?.dead){ev.fall.push(p);ev.hurt.push(p);}continue;}
   if(u.rear){if(old&&old.shot<0&&shot>=0)ev.arrow.push(p);continue;}
-  if(el<RT.charge||!old||old.f===f)continue;
+  if(!old||old.f===f)continue;
   if(f===3){ev.swing.push(p);if(boardSoundRand()<.5)ev.voice.push(p);}
   else if(f===4){ev.clash.push(p);if(boardSoundRand()<.38)ev.voice.push(p);}
   else if(f===6){ev.guard.push(p);}
@@ -1255,60 +1255,77 @@ function boardVisual(bd,pp,ep){
  if(ratio>=1.35&&lp>=sp)return {kind:'ring',side:large};
  return {kind:'line',side:null};
 }
-// Visual-only local deck vignettes. No board strength, loss, RNG or result changes.
-// One plan per round; casualties retain their last painted ground position.
-const boardClusterCache=new WeakMap();
-function boardClusters(bd,actors,G,sz){
- let hit=boardClusterCache.get(bd);if(hit?.round===bd.round&&hit.w===G.w&&hit.h===G.h)return hit;
- const previous=hit?.points;const points=new Map(),groups=[];
- const live=actors.filter(u=>!u.dead||u.dead===bd.round),by=side=>live.filter(u=>u.side===side&&!u.rear);
- const P=by('p'),E=by('e'),minimal=Math.min(P.length,E.length);
- const total=P.length+E.length;
- const count=Math.max(1,Math.min(24,Math.max(Math.ceil(minimal*.72),Math.ceil(total/8)),Math.ceil(total/2)));
- const cols=Math.max(1,Math.min(count,Math.ceil(Math.sqrt(count*G.w/G.h*.48)))),rows=Math.ceil(count/cols);
- const spanX=.84,spanY=.40;
- const cellX=spanX/cols,cellY=spanY/rows;
- // All coordinates are normalized relative to the original clipped art panel.
- for(let i=0;i<count;i++){const row=Math.floor(i/cols),col=i%cols,n=Math.min(cols,count-row*cols);const jx=count>1?Math.sin((i+1)*2.39996)*cellX*.11:0,jy=count>1?Math.cos((i+1)*2.39996)*cellY*.15:0;groups.push({x:.5+(col-(n-1)/2)*cellX+jx,y:.565+(row+.5)*cellY+jy,p:[],e:[]});}
- for(const side of ['p','e']){const arr=side==='p'?P:E;arr.forEach((u,i)=>groups[(i+(side==='e'&&count>1?1:0))%count][side].push(u));}
- // Use bounded screen-space offsets; depth stagger keeps independent small groups readable.
- for(const [gi,g] of groups.entries())for(const side of ['p','e']){
-  const own=g[side],other=g[side==='p'?'e':'p'],sg=side==='p'?1:-1;
-  own.forEach((u,i)=>{
-   const n=own.length,op=other.length,phase=(u.ph||0)/6;
-   const gapX=Math.min(cellX*.27,sz/G.w*.43),gapY=Math.min(cellY*.32,sz/G.h*.36);
-   const turn=(gi%2?-.18:.18),colsLocal=Math.max(1,Math.ceil(Math.sqrt(n*1.3))),r=Math.floor(i/colsLocal),c=i%colsLocal;
-   const used=Math.min(colsLocal,n-r*colsLocal),xoff=(c-(used-1)/2)*Math.min(gapX*.6,cellX*.18),yoff=(r-(Math.ceil(n/colsLocal)-1)/2)*Math.min(gapY*.75,cellY*.22);
-   // A two-person vignette needs distinct vertical silhouette lanes, not overlapping shoulders.
-   const duoY=n===2?(i-.5)*Math.min(cellY*.56,sz/G.h*.70):0;
-   const x=Math.max(.045,Math.min(.955,g.x-sg*gapX+xoff)),y=Math.max(.55,Math.min(.965,g.y+sg*gapY*turn+yoff+duoY));
-   // Arrival differs by actor and vignette, not two simultaneous marching lines.
-   const hx=x-sg*Math.min(cellX*.18,sz/G.w*.8),hy=y+((u.jy??.5)-.5)*Math.min(cellY*.25,.07);
-   points.set(u,{x,y,hx,hy,group:gi,delay:Math.round((gi%5)*48+phase*140),phase,sg,opponents:other});
-  });
+// Persistent visual-only deck skirmish. Internal damage checkpoints are unchanged.
+// Normalized coordinates and an independent deterministic PRNG keep playback, save and battle RNG separate.
+const boardMeleeCache=new WeakMap();
+const BOARD_VIS_STEP=40,BOARD_VIS_PERIOD=RT.clear+1000;
+function boardMelee(bd,actors,G,sz,el,fight){
+ let sim=boardMeleeCache.get(bd);
+ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+ if(!sim){
+  let seed=(((bd.p.crew*73856093)^(bd.e.crew*19349663)^((bd.p.fi||0)*83492791)^0xc32a9abf)>>>0)||1;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  sim={clock:0,last:0,points:new Map(),rand};boardMeleeCache.set(bd,sim);
+  // Stagger spatially separated initial contacts across the deck, rather than a march to a central line.
+  const count=Math.max(1,Math.min(8,Math.ceil(Math.min(bd.p.crew,bd.e.crew)/10))),cols=Math.min(4,count),rows=Math.ceil(count/cols);
+  const slots={p:0,e:0};
+  for(const u of actors){const sg=u.side==='p'?1:-1,rx=rand(),ry=rand();
+   const i=slots[u.side]++,g=i%count,col=g%cols,row=Math.floor(g/cols),nc=Math.min(cols,count-row*cols);
+   const gx=.5+(col-(nc-1)/2)*(.76/Math.max(1,cols-1))+(row%2?.015:-.015),gy=.70+(row-(rows-1)/2)*.16;
+   const span=Math.min(.07,.22/Math.max(1,cols)),offset=u.rear?.065+rx*.025:.035+rx*.025;
+   const x=clamp(gx-sg*offset+(rx-.5)*span,.065,.935);
+   const y=clamp(gy+(ry-.5)*(rows>1?.17:.36)+(u.rear?.045:0),.59,.955);
+   sim.points.set(u,{u,x,y,sg,f:0,shot:-1,target:null,ready:rand()*950,retarget:0,attack:0,cool:rand()*400,tempo:.79+rand()*.72,offset:(rand()-.5)*2,deathAt:null,dead:false,hitUntil:0,run:0});
+  }
  }
- for(const u of live.filter(v=>v.rear)){const sg=u.side==='p'?1:-1,gi=u.slot%count,g=groups[gi];const x=Math.max(.07,Math.min(.93,g.x-sg*Math.min(cellX*.36,sz/G.w*1.45))),y=Math.max(.46,Math.min(.96,g.y+.02+((u.rank%3)-1)*.045));points.set(u,{x,y,hx:x,hy:y,group:gi,delay:0,phase:(u.ph||0)/6,sg,opponents:g[u.side==='p'?'e':'p']});}
- for(const u of actors)if(!points.has(u)){const p=previous?.get(u);if(p)points.set(u,{...p,opponents:[]});}
- hit={round:bd.round,w:G.w,h:G.h,points,groups};boardClusterCache.set(bd,hit);return hit;
+ const all=[...sim.points.values()],sx=Math.max(.010,sz/G.w),sy=Math.max(.018,sz/G.h),dist=(a,b)=>Math.hypot((a.x-b.x)/sx,(a.y-b.y)/sy);
+ const now=Math.max(sim.last,(Math.max(0,(bd.round||1)-1))*BOARD_VIS_PERIOD+el);sim.last=now;
+ const rand=sim.rand;
+ for(const p of all)if(p.u.dead&&p.deathAt===null)p.deathAt=now+rand()*510;
+ // A paused duel or terminal result keeps the same persistent positions, not a re-formed line.
+ if(fight){
+  // Bounded catch-up after a tab resumes: never run an unbounded loop in a single frame.
+  sim.clock=Math.max(sim.clock,now-640);
+  while(sim.clock+BOARD_VIS_STEP<=now){sim.clock+=BOARD_VIS_STEP;const t=sim.clock;
+   const living=all.filter(p=>!p.dead&&(p.deathAt===null||t<p.deathAt));
+   const sides={p:living.filter(p=>p.u.side==='p'),e:living.filter(p=>p.u.side==='e')};
+   const demand=new Map();for(const x of living)if(x.target&&!x.u.rear)demand.set(x.target,(demand.get(x.target)||0)+1);
+   for(const p of all){
+    const u=p.u,foes=sides[u.side==='p'?'e':'p'];
+    if(p.deathAt!==null&&t>=p.deathAt){p.dead=true;p.target=null;p.f=t-p.deathAt<250?7:8;p.shot=-1;continue;}
+    if(t<p.ready){p.f=0;continue;}
+    if(!foes.length){p.f=0;p.target=null;p.shot=-1;continue;}
+    if(t>=p.retarget||!p.target||!foes.includes(p.target)){
+     let best=Infinity,target=null;
+     if(p.target&&!u.rear)demand.set(p.target,Math.max(0,(demand.get(p.target)||0)-1));
+     for(const q of foes){const d=dist(p,q),crowd=u.rear?0:Math.max(0,(demand.get(q)||0)-1)*.42;const score=d+(u.rear?0:q.u.rear?.85:0)+crowd+rand()*.32;if(score<best){best=score;target=q;}}
+     if(target&&!u.rear)demand.set(target,(demand.get(target)||0)+1);
+     // Occasional reassessment is local; multiple actors may independently choose the same foe.
+     p.target=target;p.retarget=t+250+rand()*650;
+    }
+    const q=p.target;if(!q)continue;
+    const dx=(q.x-p.x)/sx,dy=(q.y-p.y)/sy,d=Math.hypot(dx,dy);if(Math.abs(dx)>.13)p.sg=Math.sign(dx);
+    if(p.hitUntil>t){p.f=6;p.shot=-1;continue;}
+    if(u.rear){const phase=((t-p.ready+p.cool)/(1100*p.tempo))%1;p.f=phase<.25?3:phase<.37?4:phase<.57?5:0;p.shot=phase>=.27&&phase<.57?(phase-.27)/.30:-1;continue;}
+    p.shot=-1;
+    const range=.68+(u.ally?.08:0);
+    if(p.attack>0){const age=(t-p.attack)/(820*p.tempo);if(age>=1){p.attack=0;p.cool=t+80+rand()*360;p.f=0;}else{p.f=age<.28?3:age<.46?4:age<.64?5:age<.83?6:0;if(age>=.28&&age<.28+BOARD_VIS_STEP/(820*p.tempo)&&d<1.1&&q.hitUntil<t){q.hitUntil=t+110+rand()*150;} }continue;}
+    if(d<=range&&t>=p.cool){p.attack=t;p.f=3;continue;}
+    const move=Math.min(.080*p.tempo,Math.max(0,(d-range)*.20));let vx=dx/Math.max(.001,d)*move,vy=dy/Math.max(.001,d)*move;
+    // Gentle individual crowd separation, never a shared retreat. A short sidestep frees overlapping silhouettes.
+    for(const n of living){if(n===p)continue;const ox=(p.x-n.x)/sx,oy=(p.y-n.y)/sy,nd=Math.hypot(ox,oy);if(nd<.48&&nd>.001){const rep=(.48-nd)*.14;vx+=ox/nd*rep;vy+=oy/nd*rep;}}
+    if(d<range*1.25){vy+=Math.sin(t/460+p.offset*3)*.016;vx+=Math.cos(t/550+p.offset*3)*.008;}
+    p.x=clamp(p.x+clamp(vx,-.11,.11)*sx,.055,.945);p.y=clamp(p.y+clamp(vy,-.11,.11)*sy,.59,.965);
+    p.f=move>.008?1+Math.floor((t+p.ready)/(118*p.tempo))%2:0;
+   }
+  }
+ }
+ return sim;
 }
-function boardActor(u,G,bd,el,fight,sz,plan){
- const {x0,y0,w,h}=G,p=plan.points.get(u);
- if(!p)return {u,x:x0+w*(u.side==='p'?.18:.82),y:y0+h*.91,f:8,dead:true,shot:-1,sg:u.side==='p'?1:-1};
- const {x,y,hx,hy,delay,phase,sg,opponents}=p;
- const target=opponents.length?plan.points.get(opponents[(u.slot||0)%opponents.length]):null;
- const dx=target?target.x-x:sg,face=Math.abs(dx)>.005?Math.sign(dx):sg;
- const dead=u.dead&&(u.dead<bd.round||!fight||el>=RT.impact),fell=dead&&u.dead===bd.round&&fight&&el<RT.impact+205;
- let X=x,Y=y,f=0,shot=-1;
- const arrival=RT.charge+delay,progress=boardEase((el-delay)/Math.max(1,RT.charge));
- if(dead){f=fell?7:8;}
- else if(fight&&el<arrival&&!u.rear){X=hx+(x-hx)*progress;Y=hy+(y-hy)*progress;f=el<delay?0:1+Math.floor(el/112+phase*5)%2;}
- else if(fight&&el<RT.impact&&target){
-  const tick=Math.max(0,el-(u.rear?0:arrival)+phase*420),beat=Math.floor(tick/142)%8;
-  f=(u.rear?[3,3,4,5,5,0,0,0]:u.ally?[3,4,5,1,1,1,2,0]:[3,4,5,6,6,6,0,0])[beat];
-  if(u.rear){const age=tick%1136-284;if(age>=0&&age<380)shot=age/380;}
-  else{const pulse=f===4?.12:f===3?-.035:0;X+=face*sz/w*pulse;Y+=Math.sin(tick/212+phase*6)*Math.min(sz/h*.035,.008);}
- }else if(fight&&el>=RT.impact){const fade=boardEase((el-RT.impact)/(RT.clear-RT.impact));if(!u.rear){X=x+(hx-x)*fade*.55;Y=y+(hy-y)*fade*.55;f=fade<1?6:0;}}
- return {u,x:x0+w*X,y:y0+h*Y,f,dead,shot,sg:face,tx:target?x0+w*target.x:null,ty:target?y0+h*target.y:null};
+function boardActor(u,G,bd,el,fight,sz,sim){
+ const {x0,y0,w,h}=G,p=sim.points.get(u);if(!p)return {u,x:x0+w*.5,y:y0+h*.9,f:0,dead:false,shot:-1,sg:1};
+ const dead=p.dead||(!fight&&!!u.dead),q=p.target;
+ return {u,x:x0+w*p.x,y:y0+h*p.y,f:dead?(p.f===7&&fight?7:8):fight?p.f:0,dead,shot:fight?p.shot:-1,sg:p.sg,tx:q?x0+w*q.x:null,ty:q?y0+h*q.y:null};
 }
 function boardArrow(x,y,tx,ty,p){
  const X=x+(tx-x)*p,Y=y+(ty-y)*p-Math.sin(p*Math.PI)*Math.abs(tx-x)*.21;
@@ -1320,7 +1337,7 @@ function drawBoardPeople(bd,G,el,fight){
  const {x0,y0,w,h}=G,d=devicePixelRatio,sz=Math.min(h*.185,w*.095)*(bd.dense?Math.sqrt(40/bd.actorCountMax):1);
  for(const a of bd.allies||[])if(!a.ready&&a.im.ok)a.ready=!!(a.im.naturalWidth>=9&&a.im.naturalWidth%9===0);
  const actors=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready));
- const plan=boardClusters(bd,bd.units.concat(bd.allies||[]),G,sz);
+ const plan=boardMelee(bd,bd.units.concat(bd.allies||[]),G,sz,el,fight);
  const people=actors.map(u=>boardActor(u,G,bd,el,fight,sz,plan))
   .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||(a.u.ally?1:0)-(b.u.ally?1:0)||a.y-b.y);
  boardSoundFrame(bd,G,el,people);
@@ -1343,7 +1360,7 @@ function drawBoardPeople(bd,G,el,fight){
   cx.drawImage(im,f*cw,0,cw,ih,-anchor*scale,-foot*scale,cw*scale,ih*scale);cx.restore();
  }
  for(const {u,x,y,shot,sg,tx,ty} of people)if(shot>=0&&tx!==null){const origin=window.JVCHAR3D?.boardArrowOrigin?.(bd,u);boardArrow(origin?.x??x+sg*sz*.24,origin?.y??y-sz*.51,tx,ty-sz*.25,shot);}
- if(fight&&el>=RT.charge&&el<RT.impact)for(const {u,x,y,f,sg} of people){
+ if(fight)for(const {u,x,y,f,sg} of people){
   if(u.rear||f!==4)continue;
   const X=x+sg*sz*.32,Y=y-sz*.45;
   cx.strokeStyle='#fff0acbd';cx.lineWidth=Math.max(1,d);cx.beginPath();cx.moveTo(X-sz*.045,Y);cx.lineTo(X+sz*.045,Y);cx.moveTo(X,Y-sz*.048);cx.lineTo(X,Y+sz*.048);cx.stroke();
@@ -1368,7 +1385,7 @@ function drawBoard(t,bd=B.board,G=bdGeom(),compact=false){if(!bd.off||!bd.units)
  cx.save();
  const ph=bd.phase,D=devicePixelRatio,pad=Math.max(7*D,w*.025),gap=Math.max(7*D,w*.025),panelW=(w-pad*2-gap)/2;
  const headH=h*.252;
- const phase=ph==='p'?'🏴 나포!':ph==='surrendered'?'🏳 항복 · 나포 실패':ph==='e'?'💀 빼앗김…':ph==='repel'||ph==='erepel'?'배를 떼어 냄':ph==='rout_e'?'🏳 적이 항복!':ph==='rout_p'?'💨 우리 선원이 무너짐…':ph==='duel'?'🤺 승선한 지휘관의 1대1 도전':ph==='between'?`⚔ ${bd.round+1}합 준비`:`⚔ 백병전 ${bd.round||1}합`;
+ const phase=ph==='p'?'🏴 나포!':ph==='surrendered'?'🏳 항복 · 나포 실패':ph==='e'?'💀 빼앗김…':ph==='repel'||ph==='erepel'?'배를 떼어 냄':ph==='rout_e'?'🏳 적이 항복!':ph==='rout_p'?'💨 우리 선원이 무너짐…':ph==='duel'?'🤺 승선한 지휘관의 1대1 도전':'⚔ 갑판 난전';
  cx.fillStyle='#23190fe8';cx.fillRect(x0+2,y0+2,w-4,headH);cx.strokeStyle='#d4ad67';cx.beginPath();cx.moveTo(x0+2,y0+headH);cx.lineTo(x0+w-2,y0+headH);cx.stroke();
  cx.textBaseline='middle';cx.textAlign='center';cx.fillStyle='#fff0bd';cx.font=`bold ${Math.max(10*D,h*.057)}px sans-serif`;
  cx.fillText(compact?`${bd.p.fi+1}번 함선 · ${phase}`:phase,x0+w/2,y0+h*(compact?.056:.042),w-pad*2);
@@ -2215,7 +2232,7 @@ const RULES=`• <b>×1 · ×2 · ×4</b>: 해전 연출과 자동전투 진행 
 • <b>이동</b>: 앞으로 1칸 = 1, 60° 돌기 = 1. 이동 칸 = 2 + 속도÷3, 바람을 등지면 +1, 맞바람이면 −1(맞바람 7 이상은 손해 없음). 선회 7 이상인 배는 차례마다 한 번 공짜로 돎. 항해 숙련 Lv6 이상 +1.<br>
 • <b>포격</b>: 화포는 <b>옆구리</b>로 쏨. 이물 쪽은 1/3만, 고물 쪽은 못 쏨(거북선·열두 척은 사방). 사거리 2칸 + 화포 4 이상 +1, 8 이상 +1. 명중은 포술 숙련·거리로 정해짐.<br>
 • <b>⚫ 철환</b> = 배 몸체 피해 · <b>💥 산탄</b> = 선원 피해(사거리 −1). 철환은 가끔 불을 냄(몇 턴 동안 내구가 줄어듦).<br>
-• <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 양쪽에 싸울 선원과 기세가 남으면 다음 합으로 넘어가요. 보통 최대 3합, 백병 특화가 실제로 발동하면 최대 4합이에요. 첫 합에 부대가 맞붙은 뒤 적 지휘관이 무작위로 1대1을 걸 수 있어요. 자동전투에서는 전술 선택의 ‘백병전 1:1도 자동으로’를 켜야 이 도전을 처리해요. 합마다 받는 선원 피해는 이전의 절반이에요. 선원 피해나 사기 차이만으로 바로 나포하지 않고, 적 전력이 무너지면 나포해요. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 적 전력이 무너지면 배를 <b>나포</b>해요.<br>
+• <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 선원들이 갑판 곳곳에서 한 번의 연속 난전을 벌여요. 백병 특화가 발동하면 교전을 더 이어갈 수 있어요. 교전 초반에 적 지휘관이 무작위로 1대1을 걸 수 있어요. 자동전투에서는 전술 선택의 ‘백병전 1:1도 자동으로’를 켜야 이 도전을 처리해요. 기존 선원 피해와 사기 판정은 유지해요. 선원 피해나 사기 차이만으로 바로 나포하지 않고, 적 전력이 무너지면 나포해요. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 적 전력이 무너지면 배를 <b>나포</b>해요.<br>
 • <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원과 내구에 피해를 주고 반드시 불이 붙어요. 3턴에 한 번.<br>• <b>✦ 직책 특화기</b>: 지정 직책에 배치된 인물의 명령을 직접 선택해요. 자동전투에서는 AI가 골라요. 전투 화면의 직책 특화기에서 효과와 최근 발동을 볼 수 있어요. 사용한 기술은 다음 턴부터 다시 쓸 수 있어요.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)을 얻어요. 적 항복 시 출전 함대 평균 티어(반올림, 호위선 제외)보다 낮으면 50%, 동급 25%, +1티어 10%, +2 이상 1%로 나포해 함대에 넣거나 30% 값에 팔아요. 나포 실패해도 항복은 승리로 계산해요. 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리.`;
 function abort(){boardSoundStop();if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}
