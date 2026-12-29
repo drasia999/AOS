@@ -119,7 +119,7 @@ function roleAt(plan,i){return i%2===0?plan.first:plan.first==='p'?'e':'p';}
 function plannedExchange(b,plan){const i=plan.index,scheduled=roleAt(plan,i),pFull=b.p.gauge>=100,eFull=b.e.gauge>=100;const p=pFull?'sp':plan.player[i],e=eFull?'sp':plan.enemy[i];return {i,scheduled,attacker:pFull&&!eFull?'p':eFull&&!pFull?'e':scheduled,p,e,overrideP:pFull,overrideE:eFull,resolved:false};}
 const planLabel=k=>k==='sp'?'필살':k?H[k]?.[0]||'—':'—';
 function planPanel(){const host=$('dPlan');if(!host)return;const b=D,q=b?.plan;if(!batchMode(b)||!q){host.hidden=true;host.innerHTML='';return;}host.hidden=false;const label=b.result?'결투 종료':q.running?`${Math.min(PLAN_N,q.index+1)} / ${PLAN_N}합 · 연속 공방`:`${q.player.length} / ${PLAN_N}개 명령 선택`;
- host.innerHTML=`<div class="dplan-head"><b>${label}</b><small>${q.running?'선택한 순서대로 자동 진행':'상·중·하단을 미리 선택하세요'}</small></div><div class="dplan-slots" role="list" aria-label="5합 명령">${Array.from({length:PLAN_N},(_,i)=>{const z=q.slots[i],k=q.player[i],active=q.running&&q.index===i&&!b.result,done=!!z?.resolved;const mark=z?.overrideP?'★':q.sig[i]?'✦':'';return `<span role="listitem" class="dplan-slot${active?' current':''}${done?' done':''}${z?.overrideP||z?.overrideE?' ultimate':''}"><small>${i+1} · ${roleAt(q,i)==='p'?'공격':'방어'}</small><b>${mark}${planLabel(z?.p||k)}</b><small>적 ${z?planLabel(z.e):'?'}</small></span>`;}).join('')}</div>`;
+ host.innerHTML=`<div class="dplan-head"><b>${label}</b><small>${q.running?'선택한 순서대로 자동 진행':'상·중·하단을 미리 선택하세요'}</small></div><div class="dplan-slots" role="list" aria-label="5합 명령">${Array.from({length:PLAN_N},(_,i)=>{const z=q.slots[i],k=q.player[i],active=q.running&&q.index===i&&!b.result,done=!!z?.resolved;const mark=z?.overrideP?'★':q.sig[i]?'✦':'';return `<span role="listitem" class="dplan-slot${active?' current':''}${done?' done':''}${z?.overrideP||z?.overrideE?' ultimate':''}"><small>${i+1} · ${(z?.attacker||roleAt(q,i))==='p'?'공격':'방어'}</small><b>${mark}${planLabel(z?.p||k)}</b><small>적 ${z?planLabel(z.e):'?'}</small></span>`;}).join('')}</div>`;
 }
 function planInputUI(){const b=D;if(!b||b.busy||b.result)return;const q=b.plan||(b.plan=newPlan(b));if(q.running)return schedulePlanNext();draw();planPanel();const idx=q.player.length,role=roleAt(q,Math.min(idx,PLAN_N-1));$('dMsg').textContent=idx===PLAN_N?'⚔ 5개 명령 준비 — 연속 공방을 시작할까요?':`⚔ ${idx+1}번째 명령 · ${role==='p'?'공격':'방어'}`;$('dHint').textContent='게이지 100이면 다음 합은 필살기로 자동 대체되고, 선택했던 칸은 소모돼요. 둘 다 100이면 상쇄돼요.';
  const sig=b.p.sig,canSig=!!(sig&&idx<PLAN_N&&sigAttack(sig)===(role==='p'));const buttons=idx<PLAN_N?PLAN_KEYS.map(k=>[k,H[k][1]+' '+H[k][0]]):[];
@@ -128,7 +128,7 @@ function planInputUI(){const b=D;if(!b||b.busy||b.result)return;const q=b.plan||
 function appendPlan(k){const q=D?.plan;if(!q||q.running||q.player.length>=PLAN_N||!PLAN_KEYS.includes(k))return;q.player.push(k);q.sig.push(q.nextSig);q.nextSig=false;planInputUI();}
 function commitPlan(){const b=D,q=b?.plan;if(!q||q.running||b.busy||b.result||q.player.length!==PLAN_N)return;clearTimeout(b.akT);q.running=true;q.index=0;$('dBtns').innerHTML='';planPanel();schedulePlanNext();}
 function autoFillPlan(){const b=D,q=b?.plan;if(!q||q.running||b.busy||b.result)return;while(q.player.length<PLAN_N){const i=q.player.length,attack=roleAt(q,i)==='p';q.player.push(plannedHeight(b.p,attack,b.e));q.sig.push(!!(b.p.sig&&sigAttack(b.p.sig)===attack));}q.nextSig=false;commitPlan();}
-function schedulePlanNext(){const b=D,q=b?.plan;if(!q?.running||b.busy||b.result)return;if(q.index>=PLAN_N){b.plan=newPlan(b);return planInputUI();}clearTimeout(b.planT);b.planT=setTimeout(()=>{if(D!==b||b.result||b.busy||b.plan!==q)return;const slot=plannedExchange(b,q);q.slots[q.index]=slot;planPanel();play(slot.p,slot);},b.fast?1:100);}
+function schedulePlanNext(){const b=D,q=b?.plan;if(!q?.running||b.busy||b.result)return;if(q.index>=PLAN_N){b.plan=newPlan(b);return planInputUI();}clearTimeout(b.planT);b.planT=setTimeout(()=>{if(D!==b||b.result||b.busy||b.plan!==q)return;const slot=plannedExchange(b,q);q.slots[q.index]=slot;planPanel();play(slot.p,slot);},b.fast?1:30);}
 
 function hintChance(me,foe){let c=(me.ji-foe.ji)>=10?(me.ji-foe.ji)/150:0;if(has(me,'read'))c+=.15;return Math.min(.6,c);}
 
@@ -166,6 +166,7 @@ const css=`#duel{background:#14202c center/cover no-repeat;flex-direction:column
 .dslash[data-side=r]{left:calc(50% - var(--fighter)*.46)}
 .dslash.sp{height:26px;background:linear-gradient(90deg,transparent,#ff4d2e,#ffe08a,#ff4d2e,transparent)}
 .dnum{position:absolute;font:900 34px/1 inherit;color:#fff;text-shadow:0 0 4px #9b2d20,0 2px 0 #000;pointer-events:none;animation:dnu .9s ease-out forwards}
+#duel.dquick .dnum{animation-duration:.52s}#duel.dquick .dslash.go{animation-duration:.25s}#duel.dquick .dshake{animation-duration:.18s}#duel.dquick .dbar i{transition-duration:.2s}
 .dnum.blk{color:#cfe3ff;text-shadow:0 0 4px #1f3f66,0 2px 0 #000;font-size:26px}
 @keyframes dnu{0%{transform:translateY(10px);opacity:0}20%{opacity:1}100%{transform:translateY(-50px);opacity:0}}
 .dshake{animation:dsh .25s}@keyframes dsh{25%{translate:-6px 0}75%{translate:6px 0}}
@@ -319,6 +320,10 @@ function frame(el,f,i){
  el.style.setProperty('--duel-bottom',`${-(320-(m[2][i]||310))/320*scale*100}%`);
  el.style.filter=['','grayscale(.3) brightness(.9) contrast(1.05)','sepia(.35) brightness(.85)','grayscale(.55) brightness(.7) contrast(1.2)'][f.hue||0];}
 const wait=ms=>new Promise(r=>setTimeout(r,D&&D.fast?1:ms));
+// Batch-only brisk animation cadence: preparation, approach, contact, follow-through,
+// recovery; no deliberate idle between committed exchanges.
+const DUEL_CADENCE=Object.freeze({normal:[115,160,180,100,65],ultimate:[240,160,220,115,65],counter:[45,150,160]});
+function exchangeCadence(slot,strong,native){if(!slot)return {prep:strong?520:300,approach:170,contact:380,follow:220,gap:650,ctrPrep:210,ctrApproach:native?320:170,ctrHold:450};const [prep,approach,contact,follow,gap]=strong?DUEL_CADENCE.ultimate:DUEL_CADENCE.normal;const [ctrPrep,ctrApproach,ctrHold]=DUEL_CADENCE.counter;return {prep,approach,contact,follow,gap,ctrPrep,ctrApproach:native?180:ctrApproach,ctrHold};}
 function strikePose(el,on,strong=false){if(D?.native3d)window.JVCHAR3D?.strike(D.native3d,el.id==="dfR"?1:0,on,strong);el.classList.toggle('strike',on);if(on&&strong)el.dataset.swing='strong';else delete el.dataset.swing;const stage=$('dStage');stage.classList.toggle('duel-clash', $('dfL').classList.contains('strike')&&$('dfR').classList.contains('strike'));}
 function strikeFx(el,h,clash=false){const sl=$('dSl');sl.className='dslash'+(h==='sp'?' sp':'');sl.dataset.side=clash?'center':el.classList.contains('l')?'l':'r';sl.style.setProperty('--hit-y',{hi:.73,mid:.54,lo:.34,sp:.57}[h]);const pt=D?.native3d&&window.JVCHAR3D?.fx?.(D.native3d,el.id==='dfR'?1:0,h,clash);const a=D?.artLayout;sl.style.left=pt?pt.left+'%':!D?.native3d&&a?(50+(clash?0:(el.id==='dfR'?-1:1)*(a.stance-.10*a.human)/a.w*100))+'%':'';sl.style.bottom=pt?pt.bottom+'%':'';if(pt?.unarmed)sl.classList.add('punch');void sl.offsetWidth;sl.classList.add('go');}
 function snd(n,v){try{window.JV?.sfx?.(n,v);}catch(e){}}
@@ -370,11 +375,11 @@ async function play(ch,slot=null){if(!D||D.busy||D.result||batchMode(D)&&!slot)r
 
  if(pA)D.pick=ch;a.open=a.nextMul||1;a.nextMul=0;
  const aEl=pA?$('dfL'):$('dfR'),dEl=pA?$('dfR'):$('dfL');
- const nm=k=>k==='sp'?'필살기':H[k][0];
+ const nm=k=>k==='sp'?'필살기':H[k][0];const pace=exchangeCadence(slot,ah==='sp',D.native3d);scr.classList.toggle('dquick',!!slot);
  $('dMsg').textContent=`${slot?`[${slot.i+1}/5] `:''}${a.ko}: ${nm(ah)}${pA?'':' !'}`;if(slot)$('dHint').textContent=`내 ${planLabel(slot.p)} · 상대 ${planLabel(slot.e)}${slot.overrideP||slot.overrideE?' · 게이지 충족으로 자동 필살기':''}`;
  frame(aEl,a,ah==='sp'?6:3);if(ah==='sp'){$('dFl').classList.remove('go');void $('dFl').offsetWidth;$('dFl').classList.add('go');snd('melee_cry',.9);}
- await wait(ah==='sp'?520:300);if(D!==battle)return;
- strikePose(aEl,true,ah==='sp');await wait(170);if(D!==battle)return;
+ await wait(pace.prep);if(D!==battle)return;
+ strikePose(aEl,true,ah==='sp');await wait(pace.approach);if(D!==battle)return;
  const sig=D.p.sig;if(sig&&!sig.used&&(D.auto||D.autoOn)&&((pA&&sigAttack(sig))||(!pA&&!sigAttack(sig)))&&ch!=='sp')sig.armed=true;
  const tried=!!(sig?.armed&&!sig.used&&ch!=='sp');const r=resolve(a,d,ah,dh);if(slot){slot.resolved=true;slot.outcome=r.cancel?'상쇄':r.hit?'적중':r.blocked?'방어':'회피';planPanel();}if(tried&&!sig.used){sig.used=true;sig.armed=false;(r.sig||=[]).push(sig.name+' (시도 종료)');}else if(sig)sig.armed=false;
  if(D.tut){if(pA){if(ah==='sp'){D.e.hp=0;}else D.e.hp=Math.max(D.e.hp,Math.ceil(D.e.max*.3));}else D.p.hp=Math.max(D.p.hp,Math.ceil(D.p.max*.4));}
@@ -384,18 +389,18 @@ async function play(ch,slot=null){if(!D||D.busy||D.result||batchMode(D)&&!slot)r
  else if(r.tags.includes('빗나감')){frame(dEl,d,0);if(D.native3d)window.JVCHAR3D?.impact(D.native3d,pA?1:0,'evade');num(dEl,'회피!','blk');$('dMsg').textContent=`${d.ko}${josa(d.ko)} 공격을 피했다! · 회피 기세 상승`;}
  else{frame(dEl,d,2);dEl.classList.remove('dshake');void dEl.offsetWidth;dEl.classList.add('dshake');strikeSound('hit',ah==='sp'?.99:.84);snd('melee_grunt',ah==='sp'?.38:.27);num(dEl,'-'+r.dmg);
   $('dMsg').textContent=`${ah==='sp'?'💥 ':''}${nm(ah)} 적중! ${d.ko} −${r.dmg}${dh==='sp'?' (맞필살 헛짚음)':''}${r.tags.includes('휘청')?' (휘청 — 다음 공격 ×0.8)':''}`;}
- draw();await wait(380);if(D!==battle)return;frame(aEl,a,ah==='sp'?7:5);await wait(220);if(D!==battle)return;strikePose(aEl,false);strikePose(dEl,false);frame(aEl,a,0);
+ draw();await wait(pace.contact);if(D!==battle)return;frame(aEl,a,ah==='sp'?7:5);await wait(pace.follow);if(D!==battle)return;strikePose(aEl,false);strikePose(dEl,false);frame(aEl,a,0);
  if(r.sig?.length)$('dMsg').textContent+=' · ✦ '+r.sig.join(' · ');
- if(r.ctr){await wait(210);if(D!==battle)return;frame(dEl,d,3);strikePose(dEl,true);await wait(D.native3d?320:170);if(D!==battle)return;frame(dEl,d,4);strikeFx(dEl,'mid');strikeSound('hit',.82);frame(aEl,a,2);aEl.classList.remove('dshake');void aEl.offsetWidth;aEl.classList.add('dshake');num(aEl,'반격 -'+r.ctr);$('dMsg').textContent+=` ↩ ${d.ko}의 반격! ${a.ko} −${r.ctr}`;draw();await wait(450);if(D!==battle)return;strikePose(dEl,false);frame(aEl,a,0);}
+ if(r.ctr){await wait(pace.ctrPrep);if(D!==battle)return;frame(dEl,d,3);strikePose(dEl,true);await wait(pace.ctrApproach);if(D!==battle)return;frame(dEl,d,4);strikeFx(dEl,'mid');strikeSound('hit',.82);frame(aEl,a,2);aEl.classList.remove('dshake');void aEl.offsetWidth;aEl.classList.add('dshake');num(aEl,'반격 -'+r.ctr);$('dMsg').textContent+=` ↩ ${d.ko}의 반격! ${a.ko} −${r.ctr}`;draw();await wait(pace.ctrHold);if(D!==battle)return;strikePose(dEl,false);frame(aEl,a,0);}
  if(d.hp>0)frame(dEl,d,0);
  if(a.hp<=0&&d.hp>0){frame(aEl,a,8);await wait(900);if(D!==battle)return;return end(d===D.p);}
  if(d.hp<=0){frame(dEl,d,8);if(ah==='sp'&&a===D.p)D.stat.spFinish=1;await wait(900);if(D!==battle)return;return end(a===D.p);}
- await wait(slot?300:650);if(D!==battle)return;D.turn=slot?(slot.scheduled==='p'?'e':'p'):(pA?'e':'p');D.rounds++;if(slot)D.plan.index++;if(D.p.sig){D.p.sig.used=false;D.p.sig.armed=false;}D.busy=false;
+ await wait(pace.gap);if(D!==battle)return;D.turn=slot?(slot.scheduled==='p'?'e':'p'):(pA?'e':'p');D.rounds++;if(slot)D.plan.index++;if(D.p.sig){D.p.sig.used=false;D.p.sig.armed=false;}D.busy=false;
  turnUI();if(D.auto)play(D.auto(D));}
 function josa(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'이':'가';}
 function josa2(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'을':'를';}
 function num(el,t,cl){const n=document.createElement('div');n.className='dnum '+(cl||'');n.textContent=t;const st=$('dStage').getBoundingClientRect(),r=el.getBoundingClientRect();
- const pt=D?.native3d&&window.JVCHAR3D?.actorPoint?.(D.native3d,el.id==='dfR'?1:0);n.style.left=(pt?pt.left-16:r.left-st.left+r.width*.4)+'px';n.style.top=(pt?pt.top:r.top-st.top+r.height*.15)+'px';$('dStage').appendChild(n);setTimeout(()=>n.remove(),950);}
+ const pt=D?.native3d&&window.JVCHAR3D?.actorPoint?.(D.native3d,el.id==='dfR'?1:0);n.style.left=(pt?pt.left-16:r.left-st.left+r.width*.4)+'px';n.style.top=(pt?pt.top:r.top-st.top+r.height*.15)+'px';$('dStage').appendChild(n);setTimeout(()=>n.remove(),scr.classList.contains('dquick')?560:950);}
 function inNavalMelee(){return !!(D?.nav&&D.onBack&&window.JVNAV?.B);}
 function storyMarker(s){for(const key of ['tieDuel','rcDuel','cqDuel'])if(s?.[key])return {key,value:s[key]};return null;}
 function notifyResult(b,win){if(b.notified)return;b.notified=true;try{if(JV.onDuelEnd)JV.onDuelEnd(b.foeId,win);}catch(err){}}
@@ -437,7 +442,7 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  D={p,e,foeId:fo.id,turn:(p.mu>=e.mu)?'p':'e',rounds:0,stat:{spFinish:0,cancel:0},busy:false,result:null,...(opt||{}),storyMarker:marker,practice,notified:false};
  // J 12-19 강제 튜토리얼: 내가 먼저, 반격·회피·버팀 없음, 필살기로 반드시 이김
  if(D.tut){D.turn='p';p.gauge=0;e.gauge=0;for(const f of [p,e]){f.training=true;f.rate=f.baseRate;f.ctr=0;f.evade=0;f.endure=0;f.sig=null;}e.guard=0;}
- const port=JV.PORTS[s.inPort],battle=D;scr.classList.toggle('d-sea-deck',!port);scr.style.backgroundImage=`url(${A0}scene/jv_bg_deck_day.webp)`;if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u&&D===battle)scr.style.backgroundImage=`url(${u})`;}).catch(()=>{});
+ const port=JV.PORTS[s.inPort],battle=D;scr.classList.remove('dquick');scr.classList.toggle('d-sea-deck',!port);scr.style.backgroundImage=`url(${A0}scene/jv_bg_deck_day.webp)`;if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u&&D===battle)scr.style.backgroundImage=`url(${u})`;}).catch(()=>{});
  frame($('dfL'),p,0);frame($('dfR'),e,0);strikePose($('dfL'),false);strikePose($('dfR'),false);
  document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));sizeDuel();
  const relief=opt?.nav&&Number.isInteger(D.duelFi)?subChoices(e,D).filter(x=>x.v>=55).map(x=>x.w):[];D.native3d=window.JVCHAR3D?.beginDuel($('dStage'),p,e,relief,!!D.fast)||null;try{JV.playBgm('duel');}catch(err){}
