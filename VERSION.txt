@@ -1,1 +1,1 @@
-v0.40.104 (Continuous deck skirmish presentation; private candidate) 2026-12-30
+v0.40.105 (Five-exchange duel command queue; private candidate) 2026-12-30
