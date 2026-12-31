@@ -17,6 +17,7 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .cmate img[src*="/jv_pt_n_obs_"],.cpick img[src*="/jv_pt_n_obs_"]{padding:3px;box-sizing:border-box}
 .rcr img,.cqh img,.cqs img,.cjbox img,.ctc img,.ctop img,.ctpro img,.admp img,#stoneW .pool img,#stoneW .got img,#stoneW .big img{object-fit:contain!important;object-position:center!important;background:#e3d0ac;box-sizing:border-box}
 :is(.rcr,.cqh,.cqs,.cjbox,.ctc,.ctop,.ctpro,.admp,#stoneW) img[src*="/jv_pt_n_obs_"]{padding:3px}
+.cbust{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .cbust .frm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cbust .plate{position:absolute;left:9%;right:9%;bottom:4.6%;height:11%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff7e2;text-shadow:0 1px 2px #000;overflow:hidden}
   .cbust .plate small+small{display:none}
@@ -189,7 +190,20 @@ function mates(){
  rows.sort((a,b)=>(cSort==='name'?a.value.localeCompare(b.value,'ko'):a.value-b.value)*cDir||a.index-b.index);
  return rows.map(({row,detail})=>[...row,detail]);
 }
-function draw(){const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
+// 현재 인물 사진을 1초 안의 간격으로 5번 이어서 탭하면 관리자 확인 창을 부른다. 다른 곳을 누르거나 화면·인물이 바뀌면 처음부터 센다.
+const TAP_N=5,TAP_GAP=1000;let taps=0,tapAt=0;
+// 빠르게 이어 누르는 터치에서는 click이 빠질 때가 있어 누름·뗌으로 센다. 끌기와 오른쪽 단추는 세지 않는다.
+let tapDown=null;
+const onPhoto=e=>scr.classList.contains('on')&&!!e.target.closest?.('#charw .cbust')&&!e.target.closest('.plate');
+document.addEventListener('pointerdown',e=>{tapDown=null;if(!e.isPrimary||e.button||!onPhoto(e)){taps=0;return;}tapDown=[e.pointerId,e.clientX,e.clientY];},true);
+document.addEventListener('pointercancel',()=>{tapDown=null;taps=0;},true);
+document.addEventListener('pointerup',e=>{const s=tapDown;tapDown=null;if(!s||s[0]!==e.pointerId)return;
+ if(!onPhoto(e)||Math.hypot(e.clientX-s[1],e.clientY-s[2])>12){taps=0;return;}
+ taps=e.timeStamp-tapAt<=TAP_GAP?taps+1:1;tapAt=e.timeStamp;
+ if(taps>=TAP_N){taps=0;window.admEnter?.(e.target);}
+},true);
+document.addEventListener('visibilitychange',()=>{taps=0;});
+function draw(){taps=0;const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
  const roster=mates(),at=roster.findIndex(([id])=>id===who);
  const sel=roster.map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" ${faceAttrs(id)} alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
  scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" ${faceAttrs(c.isH?'hero':c.id)} onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>

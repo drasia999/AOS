@@ -24,7 +24,7 @@ const sets={
  panel:[['window','#panel.on:not(.port) #panelIn','메뉴 창']]
 };
 const q=s=>d.querySelector(s), r=e=>e.getBoundingClientRect(), shown=e=>!!e&&e.isConnected&&!e.hidden&&e.getClientRects().length&&r(e).width>0&&r(e).height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
-const blocking=()=>[...d.querySelectorAll('dialog[open],.awask,.encw,.smenu,.mutw,.svw:not(.shipv),.voy-ask,.chart-port-pick,.goask,.quest-contact,#story.on,#duel.on,#jvsum,#navw .nform,#nPop .pcard,#panel.port .port-more[open]')].some(shown);
+const blocking=()=>[...d.querySelectorAll('dialog[open],.awask,.encw,.smenu,.mutw,.svw:not(.shipv),.voy-ask,.chart-port-pick,.goask,.quest-contact,#story.on,#duel.on,#jvsum,#navw .nform,#nPop .pcard,#panel.port .port-more[open],.jvlog .log-bound,#qtw .qtin,.flwin .flin,.gfw .gfi,#jvItm .iw,.calcw .pcard,#stoneW')].some(shown);
 function size(){const w=K.innerWidth,h=K.innerHeight;return {w,h,profile:w<h?'portrait':h<=540?'landscape-mobile':'landscape-desktop'};}
 function context(){
  if(blocking())return null;
@@ -44,7 +44,8 @@ function context(){
  return null;
 }
 function profile(name){return name+':'+size().profile;}
-function boardingDefault(w,h){const bw=Math.min(w*.9,h*1.7),bh=Math.min(h*.66,bw*.5);return {w:bw,h:bh,x0:(w-bw)/2,y0:(h-bh)/2-h*.03};}
+// 세로 화면은 폭이 좁아 갑판 머리글이 겹치므로 더 높게, 위쪽 물음 창에 덜 가리게 조금 아래에 둔다.
+function boardingDefault(w,h){if(h>w*1.2){const bw=w*.96,bh=Math.min(h*.5,bw*.64);return {w:bw,h:bh,x0:(w-bw)/2,y0:Math.min(h*.42,h-bh-8)};}const bw=Math.min(w*.9,h*1.7),bh=Math.min(h*.66,bw*.5);return {w:bw,h:bh,x0:(w-bw)/2,y0:(h-bh)/2-h*.03};}
 function boardRect(w,h){const b=boardingDefault(w,h),v=stored('battle').boarding;if(!valid(v))return b;const margin=4*Math.min(w/Math.max(1,K.innerWidth),h/Math.max(1,K.innerHeight)),sc=Math.min(clamp(v.s,.65,1.6),(w-margin*2)/b.w,(h-margin*2)/b.h),bw=b.w*sc,bh=b.h*sc;return {w:bw,h:bh,x0:clamp(v.x*w,margin,Math.max(margin,w-bw-margin)),y0:clamp(v.y*h,margin,Math.max(margin,h-bh-margin))};}
 function previewGeometry(){if(!boardPreview)return;const {w,h}=size(),b=boardingDefault(w,h);boardPreview.style.left=b.x0+'px';boardPreview.style.top=b.y0+'px';boardPreview.style.width=b.w+'px';boardPreview.style.height=b.h+'px';}
 function stored(name){const k=profile(name);if(Object.prototype.hasOwnProperty.call(saved,k))return saved[k]||{};const old=name==='sea3d'?'sea':name==='port-view'?'port':null;return old?(saved[profile(old)]||{}):{};}

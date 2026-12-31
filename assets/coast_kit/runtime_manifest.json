@@ -1,0 +1,584 @@
+{
+ "note": "light runtime copies; originals untouched",
+ "built": "2026-12-30",
+ "items": [
+  {
+   "id": "SJ-AR01",
+   "source": "SJ-AR01_joseon_L_tile_dwelling.glb",
+   "source_sha256": "abbafecb218ec80558303609fb07969ddca8ac8ce5bf5056fa4df3b55b586fb1",
+   "source_bytes": 2698044,
+   "source_tris": 28650,
+   "size": [
+    0.7314,
+    0.3785,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "SJ-AR01_lod0.glb",
+     "bytes": 154388,
+     "tris": 2800,
+     "verts": 5616,
+     "sha256": "88d6d77f4ca262b1a2a8c92802b0ceeb5b911a19a09060673f3d3e105983a6f6",
+     "texture": 512
+    },
+    {
+     "file": "SJ-AR01_lod1.glb",
+     "bytes": 46092,
+     "tris": 800,
+     "verts": 1455,
+     "sha256": "4b8f367976342c99dc47678808e840ddb3e0f7ba6ba4e3320e4a0e2952122b43",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "SJ-AR02",
+   "source": "SJ-AR02_muromachi_fisher_dwelling.glb",
+   "source_sha256": "e1f802b4d417fd5a2253a493fcac78eaa5ed6bf364bc0d9ab8c08e35d5952ed9",
+   "source_bytes": 3125868,
+   "source_tris": 23450,
+   "size": [
+    0.7657,
+    0.6506,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "SJ-AR02_lod0.glb",
+     "bytes": 112368,
+     "tris": 1878,
+     "verts": 3567,
+     "sha256": "b8d9a4bce487ac95651d1e4ad56f19e4bba487e2dff9f50593a7d41e392f8a47",
+     "texture": 512
+    },
+    {
+     "file": "SJ-AR02_lod1.glb",
+     "bytes": 33232,
+     "tris": 538,
+     "verts": 963,
+     "sha256": "58daf582b7afe7a2feb82b63b18ce0dd77059b2876fa405df2eeb5691f3bf0bc",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "SJ-AR03",
+   "source": "SJ-AR03_ming_narrow_alley_dwelling.glb",
+   "source_sha256": "20b54e25748fb9a35479b0feed90b1482050f9d9075e76da42152a58817e805a",
+   "source_bytes": 2942428,
+   "source_tris": 28344,
+   "size": [
+    0.9,
+    0.85,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "SJ-AR03_lod0.glb",
+     "bytes": 113840,
+     "tris": 2198,
+     "verts": 3861,
+     "sha256": "176b8087f538e29ac32389471cc93a008a0952390f9a9e1f14d4cc7e48700a86",
+     "texture": 512
+    },
+    {
+     "file": "SJ-AR03_lod1.glb",
+     "bytes": 36364,
+     "tris": 648,
+     "verts": 1092,
+     "sha256": "f1893a4075e6df28c4ca95da71174c4c111f62a8f5dcf226913a9cfb08834ea0",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "SJ-AR04",
+   "source": "SJ-AR04_ming_raised_granary.glb",
+   "source_sha256": "55dfb07bff68d82367038159dad39095f66b15332aeedfa284075541c0d929f7",
+   "source_bytes": 2739440,
+   "source_tris": 26582,
+   "size": [
+    0.8359,
+    0.8668,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "SJ-AR04_lod0.glb",
+     "bytes": 123860,
+     "tris": 2390,
+     "verts": 4280,
+     "sha256": "bbb16ca0cb3f40ce803b6c3d65922ba55f94c028cd27d1fe88169284273049ce",
+     "texture": 512
+    },
+    {
+     "file": "SJ-AR04_lod1.glb",
+     "bytes": 41812,
+     "tris": 742,
+     "verts": 1382,
+     "sha256": "6f9da2ebf11ce8812ad721381718d3ef296c96f529bad1ea68004327d19836a2",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "SJ-NT01",
+   "source": "SJ-NT01_coastal_cliff_rock_module.glb",
+   "source_sha256": "e559dc06d3a50dd1dd872af1f705fc79b1336cf53bef94b0a3b188c4729e0d30",
+   "source_bytes": 3623224,
+   "source_tris": 29822,
+   "size": [
+    1,
+    0.4607,
+    0.9374
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "SJ-NT01_lod0.glb",
+     "bytes": 104288,
+     "tris": 1500,
+     "verts": 2662,
+     "sha256": "9d54e357d7954ed5ff885f5ba65b940a5250e1270272ed60112faa23f33ce26d",
+     "texture": 512
+    },
+    {
+     "file": "SJ-NT01_lod1.glb",
+     "bytes": 30008,
+     "tris": 420,
+     "verts": 690,
+     "sha256": "7801634e8c2b97b4200e1c32e7206dd9cb0fba3f4b74e11284206646c71040ae",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "SJ-PW01",
+   "source": "SJ-PW01_fishing_net_drying_stand.glb",
+   "source_sha256": "44ffaf1b322cf2939fdfdb1313f78bfbff7bcd15f7886e1a72966e5ca4171a24",
+   "source_bytes": 2850684,
+   "source_tris": 29730,
+   "size": [
+    0.381,
+    0.6724,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "SJ-PW01_lod0.glb",
+     "bytes": 40072,
+     "tris": 884,
+     "verts": 1505,
+     "sha256": "a2361c21c1a58866cc0dc99c13d3bfbc51b60924855f85aed7e7fe34b32342f6",
+     "texture": 256
+    },
+    {
+     "file": "SJ-PW01_lod1.glb",
+     "bytes": 16496,
+     "tris": 342,
+     "verts": 606,
+     "sha256": "25f1df45191d744da2ef9e2393628db1acc95b1c6058d9edea062095edb03797",
+     "texture": 128
+    }
+   ]
+  },
+  {
+   "id": "AR006",
+   "source": "AR006.glb",
+   "source_sha256": "215eb0df18057fb3f6282e9258cd30a03f3023bdb9c9db20761c4ca59d03a982",
+   "source_bytes": 2839084,
+   "source_tris": 17276,
+   "size": [
+    0.9131,
+    0.9853,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "AR006_lod0.glb",
+     "bytes": 109672,
+     "tris": 2388,
+     "verts": 3110,
+     "sha256": "a247a579345d8df54e9262172638ac30fa12debd4b54dfe7899c33f40e36d8fc",
+     "texture": 512
+    },
+    {
+     "file": "AR006_lod1.glb",
+     "bytes": 37476,
+     "tris": 746,
+     "verts": 1015,
+     "sha256": "2dea9834b5f5334a570cb7ddfe921795f0065de8aac1f06fae235cb8a52546fb",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "AX022",
+   "source": "AX022.glb",
+   "source_sha256": "da61f3fb040372ac5a416e35bb4e2b966bb8c7ed721295d787ffb16095e60ddb",
+   "source_bytes": 3955340,
+   "source_tris": 2882,
+   "size": [
+    0.9785,
+    0.5098,
+    0.998
+   ],
+   "recentred": [
+    0,
+    0.25488,
+    0
+   ],
+   "lods": [
+    {
+     "file": "AX022_lod0.glb",
+     "bytes": 90072,
+     "tris": 1699,
+     "verts": 3269,
+     "sha256": "f61fe3a60ab9806a8e8e2c6f2b46aba0b6b94a8ea36ce9c26c4b2e5cfc53d759",
+     "texture": 512
+    },
+    {
+     "file": "AX022_lod1.glb",
+     "bytes": 35700,
+     "tris": 599,
+     "verts": 1242,
+     "sha256": "344960ee89884173a37196f26d20aaf88be6943a897bd5467ea9360dbc405e1d",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "AX034",
+   "source": "AX034.glb",
+   "source_sha256": "2412adab7f0cc26dd963c0ffc4d6990c12259ceb67a5295d05538007a1830b7e",
+   "source_bytes": 6940936,
+   "source_tris": 19410,
+   "size": [
+    0.8727,
+    0.7253,
+    1
+   ],
+   "recentred": [
+    0,
+    0.36264,
+    0
+   ],
+   "lods": [
+    {
+     "file": "AX034_lod0.glb",
+     "bytes": 116296,
+     "tris": 2524,
+     "verts": 4482,
+     "sha256": "93ef8624ea7311493a84b11854950de65346b8169d9feba35e668104990383ee",
+     "texture": 512
+    },
+    {
+     "file": "AX034_lod1.glb",
+     "bytes": 37396,
+     "tris": 832,
+     "verts": 1341,
+     "sha256": "785d7d4e2bb38f5a7d5a816926a5fa7b7cd96c46a6d327bddc6a5855e2a48372",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "NT001",
+   "source": "NT001.glb",
+   "source_sha256": "8e3abb4faf6e04d3d7fb5bc6e369e7cc29397d9996d25034ed3331a70c3cfcba",
+   "source_bytes": 2378408,
+   "source_tris": 15424,
+   "size": [
+    0.6961,
+    1,
+    0.8294
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "NT001_lod0.glb",
+     "bytes": 105488,
+     "tris": 1258,
+     "verts": 3106,
+     "sha256": "e1ba59b9471515cbe3f78566608885fe847c33c20ee4a71260e94cbab831d3c2",
+     "texture": 512
+    },
+    {
+     "file": "NT001_lod1.glb",
+     "bytes": 31700,
+     "tris": 412,
+     "verts": 995,
+     "sha256": "ef0f4a1d62605998a2f3c43ccd9f99e71243c0a573ad6112bff3d74e1cef4708",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "NT012",
+   "source": "NT012.glb",
+   "source_sha256": "a428fc7b2e1071b2db819f6dcfa964ad0ac994dd2d59e37075c49bae5bddd50c",
+   "source_bytes": 2217068,
+   "source_tris": 19440,
+   "size": [
+    0.4893,
+    1,
+    0.6904
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "NT012_lod0.glb",
+     "bytes": 43464,
+     "tris": 700,
+     "verts": 1427,
+     "sha256": "59d49ab5d78c3e6aa64f37a66d697c7e2a85c3366ec7b667634c50c4812d9d6d",
+     "texture": 256
+    },
+    {
+     "file": "NT012_lod1.glb",
+     "bytes": 16004,
+     "tris": 252,
+     "verts": 510,
+     "sha256": "446e18692193df1d3627b5059ea08fe2461e39f6844c9071f1c6ee64d5eee6ef",
+     "texture": 128
+    }
+   ]
+  },
+  {
+   "id": "NT015",
+   "source": "NT015.glb",
+   "source_sha256": "26ca36e12175937976eb571b021c086f3683ebe47f1bd6f91139750ee297957c",
+   "source_bytes": 1980880,
+   "source_tris": 19860,
+   "size": [
+    0.9839,
+    0.8904,
+    1
+   ],
+   "recentred": [
+    0,
+    0,
+    0
+   ],
+   "lods": [
+    {
+     "file": "NT015_lod0.glb",
+     "bytes": 60652,
+     "tris": 698,
+     "verts": 1126,
+     "sha256": "faa6899f1e312b0b64d6c96c2d2020fbb80c63c4858a8b0b14b11a6d78131e96",
+     "texture": 512
+    },
+    {
+     "file": "NT015_lod1.glb",
+     "bytes": 18768,
+     "tris": 218,
+     "verts": 300,
+     "sha256": "555c5f8ddfa73d210a926a02a2627370060298a3d03fd324e81f6e2f8e4a5bbd",
+     "texture": 256
+    }
+   ]
+  },
+  {
+   "id": "NT013",
+   "source": "NT013_reed_lod1.glb",
+   "source_sha256": "5edf2351c7c42644e30922e71c328b1de73cb5b69f007fdbfc79c1ad600818b5",
+   "source_bytes": 151956,
+   "source_tris": 1352,
+   "size": [
+    1.1232,
+    1.9759,
+    1.4236
+   ],
+   "recentred": [
+    -0.05304,
+    0,
+    0.02279
+   ],
+   "lods": [
+    {
+     "file": "NT013_lod0.glb",
+     "bytes": 25652,
+     "tris": 699,
+     "verts": 1480,
+     "sha256": "4c6055799cb97b57bb1498f55294f0d75486ed7ab7e7d63587d8ea505e83ce03",
+     "texture": 256
+    },
+    {
+     "file": "NT013_lod1.glb",
+     "bytes": 15488,
+     "tris": 326,
+     "verts": 936,
+     "sha256": "f85c81ab492b121dcd6e3a2d4b17cf239539740ed141c11a31bef5b3024d2ada",
+     "texture": 128
+    }
+   ]
+  },
+  {
+   "id": "HY1430_thatchhouse",
+   "source": "HY1430_thatchhouse_lod0.glb+HY1430_thatchhouse_lod1.glb",
+   "source_sha256": "9915ba8c0f5e8f517397fb57a0c5b9afee261b526dc7d30a5484dff2ca080fd0+2d269b0dc3d22df0823d06bd4b51eff083ab2e2d3ed1ca50535d202885196809",
+   "lods": [
+    {
+     "file": "HY1430_thatchhouse_lod0.glb",
+     "bytes": 33104,
+     "tris": 1364,
+     "verts": 2322,
+     "sha256": "dce2224037798397539a5d7fe868a921327f0e82817eef5bb7a78895ce335117"
+    },
+    {
+     "file": "HY1430_thatchhouse_lod1.glb",
+     "bytes": 17336,
+     "tris": 604,
+     "verts": 1112,
+     "sha256": "dbb13677aa6303f8b2faf5e491d4e58f3c0990e530afec8651ef86aa72242c7c"
+    }
+   ],
+   "size": [
+    8.68,
+    3.89,
+    5.08
+   ]
+  },
+  {
+   "id": "HY1430_warehouse",
+   "source": "HY1430_warehouse_lod0.glb+HY1430_warehouse_lod1.glb",
+   "source_sha256": "f8f1d1c96468e354985ed4eaf064d48d8b55061c189362b89e55bc60eff7c842+98e216532d79c66d387224f3f7c3aa0491a447c26c11f838e8c075cc2fbc3c0b",
+   "lods": [
+    {
+     "file": "HY1430_warehouse_lod0.glb",
+     "bytes": 69780,
+     "tris": 2400,
+     "verts": 4757,
+     "sha256": "e2d06313e07cf5cea09e1f453c526d2bc041d0e79c6058be5c7c09d38d3a99d5"
+    },
+    {
+     "file": "HY1430_warehouse_lod1.glb",
+     "bytes": 30488,
+     "tris": 1072,
+     "verts": 2146,
+     "sha256": "cdef8a0920891b7c3334c436aee51f8c72feb09e697b82d7217d6dfaad56f4e4"
+    }
+   ],
+   "size": [
+    12.98,
+    5.208,
+    7.432
+   ]
+  },
+  {
+   "id": "HY1430_portoffice",
+   "source": "HY1430_portoffice_lod1.glb+HY1430_portoffice_lod1.glb",
+   "source_sha256": "8c4602f0715e99b01d60d2baf74057a08208bfc47ce7309394c7a96362f463d4+8c4602f0715e99b01d60d2baf74057a08208bfc47ce7309394c7a96362f463d4",
+   "lods": [
+    {
+     "file": "HY1430_portoffice_lod0.glb",
+     "bytes": 71288,
+     "tris": 3000,
+     "verts": 5939,
+     "sha256": "8ef427e7542fac4d9ed4671f1000e497525d1c4ab571a56b8f3506305bd83ad5"
+    },
+    {
+     "file": "HY1430_portoffice_lod1.glb",
+     "bytes": 28768,
+     "tris": 1100,
+     "verts": 2115,
+     "sha256": "627075e8edd7baa38c2eaa771ab12a867020ea384818097b1c30ca5a453cd0f4"
+    }
+   ],
+   "size": [
+    11.253,
+    4.797,
+    6.625
+   ]
+  },
+  {
+   "id": "HY1430_cargoshelter",
+   "source": "HY1430_cargoshelter_lod0.glb+HY1430_cargoshelter_lod1.glb",
+   "source_sha256": "dbe13cbc98bd7d8e294ec0b858ca32656e1aaf67ac46f96aceeefc81ff75a464+89211c6618985df0530235617d1b8ba7d71635087e4ceb19b6f662823b32cffd",
+   "lods": [
+    {
+     "file": "HY1430_cargoshelter_lod0.glb",
+     "bytes": 45036,
+     "tris": 1810,
+     "verts": 3202,
+     "sha256": "900b9b8c819903be0243428d1885566d41863c3d618261a88a626a8b11613547"
+    },
+    {
+     "file": "HY1430_cargoshelter_lod1.glb",
+     "bytes": 16652,
+     "tris": 500,
+     "verts": 996,
+     "sha256": "da06b067c9eb58d3db710639e54ace067100aabedd8b8706216d783c2785baf0"
+    }
+   ],
+   "size": [
+    8.55,
+    4.36,
+    5.866
+   ]
+  },
+  {
+   "id": "HY1430_atlas",
+   "cells": [
+    "stoneBase",
+    "clayPlaster",
+    "woodDark",
+    "paperWarm",
+    "woodPine",
+    "strawRoof",
+    "strawRope",
+    "woodDeck",
+    "wicker",
+    "tileRoof",
+    "tileRidge",
+    "clothSack"
+   ],
+   "bytes": 19280,
+   "sha256": "83cec11bcc548298b999d8064ac8fb6f5649d09077ae169bbe3d3ea5417ba5d2"
+  }
+ ]
+}

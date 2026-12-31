@@ -62,6 +62,19 @@ function passage(t,water){
  found(p.q,{w:x.id,v:scoreOf(x.id)},by);
  return true;
 }
+// 유적 자동 발견: 안개를 걷는 시야(sightR) 안에 들어오고, 열린 해역·걷힌 안개·막히지 않은 물길일 때만. 해안에서 보이는 유적·비석·명소만 해당하고
+// 물밑·동굴·보물·이야기 지점은 지금처럼 직접 조사한다. 보상·기록·저장은 기존 found()를 그대로 써서 한 곳은 한 번만 발견된다.
+const SIGHT_K=new Set(['ruins','stele','landmark']);let sightAt=0,sightState=null,sightShown=-Infinity;
+function sight(t,water){
+ const s=S(),j=J();if(!s||s.inPort!=null||j.scene!=='sea'||typeof water!=='function')return false;
+ if(sightState!==s){sightState=s;sightAt=0;sightShown=-Infinity;}
+ if(t-sightAt<230)return false;sightAt=t;
+ if(t-sightShown<4200||!G()?.GW||!j.REG?.[s.sea]||j.evWait?.()||document.querySelector('.fd-discovery[open],.fdw'))return false;
+ const rid=s.sea,[gx,gy]=here();if(!j.isSea(rid,Math.floor(gx),Math.floor(gy)))return false;
+ const R=j.sightR();let near=null;
+ for(const q of FP){if(q.r!==rid||!SIGHT_K.has(q.k)||gotOk(q))continue;const z=grid(q),d=Math.hypot(gx-z[0],gy-z[1]);if(d<=R&&(!near||d<near.d)&&j.siteRevealed(rid,...j.fromGrid(rid,...z))&&water(rid,gx,gy,...z))near={q,d};}
+ if(!near)return false;sightShown=t;found(near.q,surveyor(),'함대 시야');return true;
+}
 function salvageCommand(water){
  const s=S(),x=window.JVSIG?.salvageFor(s);if(!x||s.inPort!=null||J().scene!=='sea'||J().evWait?.()||typeof water!=='function')return false;
  const d=st(),rest=d.passageSuccess==null?0:Math.max(0,x.rest-(s.day-d.passageSuccess));
@@ -188,7 +201,7 @@ function guideHTML(r){
  active.sort((a,b)=>Number(b.r===local)-Number(a.r===local)||Number(heard.has(b.id))-Number(heard.has(a.id))||((d.clue[b.id]||0)/needOf(b))-((d.clue[a.id]||0)/needOf(a)));
  const links=`<div class="row fd-guide-links">${p?'<button class="btn sm" data-loginn="1">주막 열기</button>':''}<button class="btn sm" data-fdbook="${local}">발견록 열기</button></div>`;
  return `<section class="pcard fd-guide"><b>🔍 유적·보물 단서</b>
-  <p><small>PC는 항해 중 <b>F</b>, 모바일은 <b>내 배 → 주변 조사</b>. 조사한 뒤에는 다음 날 다시 할 수 있어요.</small></p>
+  <p><small>PC는 항해 중 <b>F</b>, 모바일은 <b>내 배 → 주변 조사</b>. 조사한 뒤에는 다음 날 다시 할 수 있어요. 옛 유적·비석·명소는 항해 중 시야에 들어오면 저절로 발견돼요.</small></p>
   ${active.length?active.slice(0,6).map(q=>{const port=heard.get(q.id);return `<p${window.JVLISTSORT?.attrs({name:q.n,progress:(d.clue[q.id]||0)/needOf(q)*100})||''}><b>${q.n}</b> · ${J().REG[q.r].ko} · 조각 ${Math.min(d.clue[q.id]||0,needOf(q))}/${needOf(q)}${port?` <small>· ${port.ko} 주막에서 들음</small>`:''}<br><small>${surveyInstruction(q)}</small></p>`;}).join(''):`<p>${p?`${p.ko} 항구의 <b>주막 → 소문 듣기</b>`:'가까운 항구에 들어가 <b>주막 → 소문 듣기</b>'}에서 ${d.guideUsed?'새 단서를 찾아 보세요.':'첫 단서를 받아요. 첫 소문은 무료예요.'}</p>`}
   ${active.length>6?`<p><small>나머지 ${active.length-6}건의 단서는 발견록에서 볼 수 있어요.</small></p>`:''}${links}</section>`;
 }
@@ -257,7 +270,7 @@ function departAdvice(){const s=S();if(!s||s.inPort!=null)return;const d=st();co
  else{if(v<55&&Math.random()<.25)a+=90*(Math.random()<.5?1:-1);dir=D4[Math.round(((a%360)+360)%360/90)%4];}
  const sure=v>=85?'틀림없이':v>=70?'아마':v>=55?'대충':'어쩌면';const what=o.done?'✕ 표시한 곳':`조각 지도 속 「${o.p.n}」`;
  const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';const t=`${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다.`;if(!window.JVVOYCHAT?.speak(nv.w,t+` (항해 판단 ${v})`+(v<55?' 항해 판단이 낮아 틀릴 수도 있어요.':'')))J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${t}"${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
-window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,passage,salvageCommand,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
+window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,passage,salvageCommand,rumorHTML,rumor,draw,daily,book,st,grid,sight,surveyor,nearest,clueTo,scoreOf,nm};
 })();
 // jv_market.js — 시세 급등·급락 v0.1 (port v0.1 2장, 2026-12-17) ★수치 J 확인 전
 // 사건이 항구 하나에 생기고(같은 해역 다른 항구엔 30%만), 15~45일 이어진 뒤 15일 동안 서서히 돌아옴. 해역마다 2~4건.
@@ -434,7 +447,7 @@ function marketEntry(n,p,mode){
  const pct=delta==null?null:Math.round(delta*10)/10;
  const profit=ms<=0||delta==null||delta<=0?0:delta>=45?3:delta>=10?2:1;
  const pctText=pct==null?'':(pct>0?'+':'')+pct+'%';
- const percentLine=pctText?`<p class="mgrid-return">이익률 <b>${pctText}</b></p>`:'';
+ const percentLine=pctText?`<p class="mgrid-return${pct<0?' loss':''}">이익률 <b>${pctText}</b></p>`:'';
  const head=`<p><b>${mEsc(n)}</b>${pr?.spec==='spec'?' · 명산품':pr?.spec==='relay'?' · 중계품':pr?.extra?' · 조합 물건':pr?.local?' · 고장 물건':''} ${pr?tagOf(pr):''}</p><p>보유 ${c?.n||0}개${c?.n?` · 평균 매입가 ${j.NY(avg)}`:''}</p>${percentLine}`;
  const act=(type,k,n0,unit,txt)=>`<button type="button" class="btn sm${k==='max'?' main':''}" data-mgrid-act="${type}" data-mgrid-name="${mEsc(n)}" data-mgrid-n="${k}" ${n0?'':'disabled'}>${txt}${k==='max'?' '+n0+'개':''} · ${type==='buy'?'−':'+'}${j.NY(unit*n0)}</button>`;
  const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-mode="${store?'buy':'sell'}" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
@@ -445,7 +458,7 @@ function marketEntry(n,p,mode){
  const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
  const meta=sell&&pctText?`<span class="mgrid-meta"><b class="mgrid-pct ${pct<0?'mgrid-loss':profit?'mgrid-gain':''}">${pctText}</b></span>`:'';
  const priceLabel=price?(store?'개당 구매가 ':'개당 판매가 ')+price+(sell?', 보유 '+(c?.n||0)+'개'+(pctText?', 이익률 '+pctText:''):''):'';
- return {key:mode+':'+n,name:n,icon:icon(n,42)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta,sort:{price:store?pr?.buy:sell?pr?.sell:null,qty:Number(c?.n)||0,profit:pct,type:pr?.spec||''}};
+ return {key:mode+':'+n,name:n,icon:icon(n,42)+(!store?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta,sort:{price:store?pr?.buy:sell?pr?.sell:null,qty:Number(c?.n)||0,profit:pct,type:pr?.spec||''}};
 }
 // Market's actors are purely scenic. No inventory or price calculation depends on them.
 const marketActorVisibility=()=>document.documentElement.toggleAttribute('data-mgrid-hidden',document.hidden);
@@ -6137,7 +6150,7 @@ const NAV=0,TRD=1,WAR=2;
 const LS={
  nav:[NAV,'⛵ 항해 배우기',['바다에 나가기 전에 「보급」 탭에서 물과 식량을 채워야 해요. 떨어지면 선원이 지쳐요.','「🗺 세계지도」에서 항구를 누르면 며칠 걸리는지 보여 줘요. 그 일수보다 넉넉하게 실으세요.','조타를 끈 상태에서 해도의 바닷길을 누르면 그쪽으로 가요. 해도를 끄는 건 이동이 아니라 지도 둘러보기예요. 항구 가까이 가면 「입항」이 나와요.']],
  trd:[TRD,'💰 교역 배우기',['싸게 파는 항구에서 사서, 비싸게 사 주는 항구에 파는 게 기본이에요.','값 옆 ▲는 비싸게, ▼는 싸게 사고판다는 뜻이에요. 그 항구 특산품은 특히 싸요.','배 짐칸이 차면 더 못 사요. 짐칸은 큰 배를 사거나 배를 늘려서 넓혀요.']],
- war:[WAR,'⚔ 해전 배우기',['우리 배를 고르고 갈 칸을 누르면 움직여요. 적이 옆구리 쪽에 있을 때 포격이 가장 세요.','적 배 옆에서는 「갈고리」로 백병전을 걸 수 있어요. 양쪽이 버티면 다음 합을 이어 가고, 그 사이에 1대1이 열릴 수 있어요.','내·병·사는 배 내구·선원·사기예요. 배들의 행동을 마쳤으면 「턴 종료」을 눌러요.']],
+ war:[WAR,'⚔ 해전 배우기',['우리 배를 고르고 갈 칸을 누르면 움직여요. 적이 옆구리 쪽에 있을 때 포격이 가장 세요.','적 배 옆에서는 「백병전」을 눌러 갈고리를 걸 수 있어요. 양쪽이 버티면 다음 합을 이어 가고, 그 사이에 1대1이 열릴 수 있어요.','내·병·사는 배 내구·선원·사기예요. 배들의 행동을 마쳤으면 「턴 종료」를 눌러요.']],
  // 기능이 처음 열릴 때
  guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 4개까지예요.','상업은 조합, 공업은 항구, 조선은 조선소의 「투자」에서 올려요. 금액을 골라 누르면 돈이 들어가요. 항구별로 상업·공업·조선에 각각 월 1회 투자하고 매월 1일 다시 투자할 수 있어요.<br>앞선 해역에서 세 투자 단계와 상업·전투 명성 합을 채우면 다음 바다가 열려요. 세 투자는 서로 다른 항구에서 해도 돼요.']],
  market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정하고, 항구 상품을 빠르게 두 번 누르면 재고·짐칸·돈의 범위에서 최대 수량을 바로 사요.','시장 재고는 항구마다, 품목마다 달라요. 상업 투자가 높아지면 판매하는 교역품 종류가 늘어나고 4단계에서 모든 품목이 열려요. 일부 좋은 명산은 1단계부터 살 수 있어요. 상업 투자와 명성이 높아지면 더 많이 살 수 있고, 특산품과 명의 대항은 양이 더 많아요. 구매와 판매 한도는 각각 따로 계산하고, 게임 달력 매월 1일에 모두 갱신돼요. 시장에서 다음 갱신까지 며칠 남았는지 볼 수 있어요. 짐칸·돈이 부족하면 재고가 남아도 그만큼만 살 수 있어요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 평균 매입가가 0인 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 해당 항구의 이번 달 판매 한도 안에서 그 물품을 전량 팔아요. 모든 짐을 팔려면 「적재품 전부 팔기」를 누르세요.']],
@@ -6189,7 +6202,10 @@ function show(k,who){const t=T(),L=LS[k];if(!t||t.d[k]||(!who&&k!=='war'))return
  const c=JVCOMP.C[who];const d=document.createElement('div');d.id='tutC';showing=1;
  d.innerHTML=`${c?img(who):''}<div><b>${c?c.ko+(c.role?' · '+c.role:''):'해전 길잡이'}</b><div class="tt">${L[1]}</div>${L[2].map(x=>`<p>${x}</p>`).join('')}<button class="btn">알겠어요</button></div>`;
  document.body.appendChild(d);try{J().sfx('ui_think',.5);}catch(e){}
- d.querySelector('button').onclick=()=>{d.remove();showing=0;after();try{J().autosave&&J().autosave();}catch(e){}};}
+ d.querySelector('button').onclick=()=>{d.remove();showing=0;after();try{J().autosave&&J().autosave();}catch(e){}};
+ // 해전·1대1 안내: 위임·자동 진행, 백병전, 결과 화면을 가리지 않게 숨기고 직접 고를 차례에만 보인다. 싸움이 끝나면 닫고, 한 번도 못 봤으면 다음 싸움에서 다시 알려 준다.
+ if(k==='war'||k==='duel'){let seen=false;const tick=setInterval(()=>{if(!d.isConnected)return clearInterval(tick);const B=window.JVNAV?.B,fight=document.querySelector('#duel.on'),over=k==='war'?!B:!fight&&!B;if(over){clearInterval(tick);if(!seen)delete t.d[k];d.querySelector('button').click();return;}
+  const hide=!!(B&&(B.auto||B.over))||(k==='war'?!!B.board||!!fight:!fight||!!B?.melAuto);if(!hide)seen=true;d.style.visibility=hide?'hidden':'';},250);}}
 // 신규 튜토리얼 보상 v3: 장비는 거래 가능한 이 시대의 일반 장비만.
 // 실제 장비 8개를 보관하고 소환석은 기존 소환 UI에서 사용한다.
 const REWARD_SLOTS=['weapon','armor','tool','acc'],REWARD_NAMES={weapon:'무기',armor:'갑옷',tool:'도구',acc:'장신구',ship:'배 장비'},REWARD_Q=['보통','좋은','명품'];
@@ -6310,7 +6326,7 @@ setInterval(()=>{try{tick();}catch(e){}},800);
 // 처음 동료 3명을 모으고 항구 메뉴를 한 번씩 둘러볼 때까지 자유 없음: 눌러야 할 단추만 밝히고 나머지는 막음
 const TABKO={main:'항구',guild:'조합',market:'시장',supply:'보급',yard:'조선소',world:'세계지도',inn:'주막',train:'수련소',save:'저장'};
 const OVL='#charw.on,#postw.on,#jvsum,.hstart,#tutC,#stoneW,.mutw,.rcw,.awask,.warew,.calcw,#qtw,#xpPop,.flwin,#jvItm,#jvItd,#jvSOSw,.lskwin,#jvcut';
-const ALLOW_WAIT='#story,#duel,#navw,#cjoin,#evblock,'+OVL;
+const ALLOW_WAIT='#story,#duel,#jv-close,#navw,#cjoin,#evblock,'+OVL;
 let G=null;
 function guiding(){const s=S();const t=s&&s.hero&&TEACH[s.hero]&&T();return !!(t&&t.g&&!t.g.done);}
 const hasC=id=>!!(window.JVCOMP&&JVCOMP.has(id));
@@ -6342,7 +6358,7 @@ function supSteps(skip=()=>false){return [
  N_('sup_how','바다에서는 날마다 식량과 물이 줄어요. 떨어지면 선원이 지쳐요.<br>「⚡ 자동 보급」을 누르면 모자란 만큼 한 번에 채워요. 지금은 가득 차 있어요.',{sel:'#panelIn [data-sup="auto"]',tab:'supply',done:skip})];}
 function travelSteps(q){const pi=PI(q.port);const p=J().PORTS[pi];const s=()=>S();const gone=()=>hasC(q.id)||s().inPort===pi;const away=()=>gone()||s().inPort==null;
  return [
- C_('go_btn_'+pi,'#panelIn #bSailAuto',`이제 가까운 「${q.port}」${jo(q.port,'으로','로')} 가요. 「🧭 자동항해」를 누르세요.`,{pre:()=>{const S0=s();if(!S0.seenPorts.includes(pi)){S0.seenPorts.push(pi);G.opened=q.port;}},done:()=>away()||!!q$('#autoBox [data-awr]')}),
+ C_('go_btn_'+pi,'#panelIn #bSailAuto',`이제 가까운 「${q.port}」${jo(q.port,'으로','로')} 가요. 「🧭 자동항해」를 누르세요.`,{pre:()=>{const S0=s();if(!S0.seenPorts.includes(pi)){S0.seenPorts.push(pi);G.opened=q.port;}},done:()=>away()||!!q$('#autoBox')}),
  C_('go_reg_'+pi,()=>`#autoBox [data-awr="${p.region}"]`,()=>`${G.opened===q.port?`「${q.port}」${jo(q.port,'은','는')} 아직 가 본 적 없는 항구지만, 처음이니 특별히 자동항해를 열어 줬어요.<br>`:''}가려는 항구가 있는 바다를 골라요. 반짝이는 단추를 누르세요.`,{done:()=>away()||!!q$(`#autoBox [data-awp="${pi}"]`)}),
  C_('go_port_'+pi,()=>`#autoBox [data-awp="${pi}"]`,`「${q.port}」${jo(q.port,'을','를')} 누르세요. 아직 출항하지 않아요. 항구 정보가 열려요.`,{done:()=>away()||!!q$(`[data-ago="${pi}"]`)}),
  C_('go_go_'+pi,()=>q$(`.awask [data-ago="${pi}"]`)||q$(`#autoBox [data-ago="${pi}"]`),'특산품, 예상 도착일, 필요한 보급과 비용을 확인할 수 있어요.<br>준비됐으면 「출항」 단추를 누르세요.',{done:away}),
@@ -6418,7 +6434,9 @@ function gtick(){if(window.JVCINE?.isPlaying?.()){if(G)G.mode=null;hideG();calmT
  if(!cur){g.done=1;['nav','trd'].concat(['guild','market','supply','yard','inn','train','world','duel']).forEach(k=>t.d[k]=1);hideG();G.mode=null;window.JVSAGA?.mainFirst?.();try{J().autosave();if(s.inPort!=null&&['view','main'].includes(J().curTab))J().portUI(J().curTab);}catch(e){}return;}
  if(G.cur?.id!==cur.id){G.cur=cur;G.since=Date.now();G.idle=0;G.poked=0;G.miss=0;GC._k='';try{cur.pre&&cur.pre();}catch(e){}G.scrolled=0;}else G.cur=cur;
  let el=null,tx=typeof cur.tx==='function'?cur.tx():cur.tx;
- if(cur.sel){const sl=typeof cur.sel==='function'?cur.sel():cur.sel;el=q$(sl);}
+ if(cur.sel){const sl=typeof cur.sel==='function'?cur.sel():cur.sel;el=q$(sl);
+  // 눌러야 할 단추가 접힌 창(「의뢰 물품」·「목록」) 안에 있으면 그 창을 여는 단추부터 밝힌다
+  if(!el&&cur.k==='C'&&typeof sl==='string'){const sm=[...document.querySelectorAll(sl)].map(e=>e.closest('details:not([open])')?.querySelector(':scope>summary')).find(vis);if(sm){el=sm;const nm=sm.textContent.trim().replace(/\s*\+$/,'');tx=`눌러야 할 단추가 「${nm}」 안에 있어요. 「${nm}」${jo(nm,'을','를')} 누르세요.`;}}}
  if(!el&&cur.tab&&domTab()!==cur.tab&&s.inPort!=null&&!overlayUp(null)){el=q$(`#panelIn .ptab[data-tab="${cur.tab}"]`);tx=cur.tabTx||`먼저 「${TABKO[cur.tab]}」 탭으로 가요. 반짝이는 탭을 누르세요.`;G.tabFix=1;}else G.tabFix=0;
  if(overlayUp(el)){G.mode='wait';hideG();calmT=Date.now();return;}
  if(Date.now()-calmT<600){G.mode='wait';hideG();return;}

@@ -3,9 +3,9 @@
 (()=>{'use strict';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),arr=x=>Array.isArray(x)?x:[],ADMIN='cheongung_admin';
 const specs=Object.freeze({
- changhaeseong:Object.freeze({id:'changhaeseong',ko:'창해성 (전설)',year:'상상의 전설 선박',fut:0,role:'군',spd:4,turn:3,up:5,hull:14,cargo:6,crew:9,guns:5,slots:8,cost:24,requirement:'해전 승리 10회',desc:'높은 내구와 방어에 특화. 느린 이동·선회, 낮은 공격력과 큰 선원 부담.'}),
- byeolgil:Object.freeze({id:'byeolgil',ko:'별길 (전설)',year:'상상의 전설 선박',fut:0,role:'탐',spd:11,turn:10,up:10,hull:6,cargo:4,crew:4,guns:1,slots:6,cost:22,requirement:'지리 명승지 8곳 발견',desc:'빠른 항해·선회와 맞바람 대응. 낮은 내구·화물·화포로 해전에 불리.'}),
- manpung:Object.freeze({id:'manpung',ko:'만풍 (전설)',year:'상상의 전설 선박',fut:0,role:'상',spd:8,turn:5,up:8,hull:8,cargo:12,crew:5,guns:2,slots:7,far:.70,cost:24,requirement:'서로 다른 항구 20곳 방문',desc:'장거리 보급에 특화. 단독 식량·물 소모 −30%, 낮은 화포와 보선보다 작은 짐칸.'})
+ changhaeseong:Object.freeze({id:'changhaeseong',ko:'창해성 (전설)',year:'상상의 전설 선박',fut:0,role:'군',spd:4,turn:3,up:5,hull:14,cargo:6,crew:9,guns:7,slots:8,cost:24,requirement:'해전 승리 10회',desc:'방어형 전설함. 창해 방벽포, 방패 세우기, 받는 선체 피해 −15%·갈고리 확률 −20%. 느린 이동과 큰 선원 부담.'}),
+ byeolgil:Object.freeze({id:'byeolgil',ko:'별길 (전설)',year:'상상의 전설 선박',fut:0,role:'탐',spd:11,turn:10,up:10,hull:6,cargo:4,crew:4,guns:3,slots:6,cost:22,requirement:'지리 명승지 8곳 발견',desc:'기동형 전설함. 별빛 정밀포, 바람 잡기, 적 명중 −15%·자신 명중 +5%. 낮은 내구와 화물칸.'}),
+ manpung:Object.freeze({id:'manpung',ko:'만풍 (전설)',year:'상상의 전설 선박',fut:0,role:'상',spd:8,turn:5,up:8,hull:8,cargo:12,crew:5,guns:4,slots:7,far:.70,cost:24,requirement:'서로 다른 항구 20곳 방문',desc:'함대 지원형 전설함. 만풍 파장포, 깃발 신호, 선원 피해 −15%. 단독 식량·물 소모 −30%, 보선보다 작은 짐칸.'})
 });
 function isLegend(id){return own(specs,id)}
 function isReserved(id){return id===ADMIN||isLegend(id)}

@@ -118,7 +118,7 @@ function guildExchange(all=false){
  if(!n)return toast('조합 점수 '+GUILD_TOKEN_COST+'점이 필요해요.');
  const t=s.questToken??={};t.balance??=0;t.earned??={};t.redeemed??={};
  w.guildPoints-=n*GUILD_TOKEN_COST;w.guildSpent+=n*GUILD_TOKEN_COST;t.balance+=n;
- j.autosave();sfx('ui_coin',.7);toast('🎟 토큰 '+n+'개 교환 · 조합 점수 '+w.guildPoints+'점 남음',2800);rerender();
+ j.autosave();sfx('port_coins',.7);toast('🎟 토큰 '+n+'개 교환 · 조합 점수 '+w.guildPoints+'점 남음',2800);rerender();
 }
 function guildPointsHTML(){
  const w=guildWallet(),n=Math.floor(w.guildPoints/GUILD_TOKEN_COST),progress=w.guildPoints%GUILD_TOKEN_COST;

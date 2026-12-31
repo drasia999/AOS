@@ -15,6 +15,8 @@
  // reinserted in the same slot rather than choosing a new screen coordinate.
  function shown(e){return !!e&&e.isConnected&&e.getClientRects().length>0;}
  function slot(){
+   // 이야기 화면: 「기록·건너뛰기」 줄 안에 함께 놓아 서로 가리지 않게(1대1이 위에 떠 있을 때는 제외)
+   const story=d.querySelector('#story.on .jvs-top');if(shown(story)&&!d.querySelector('#duel.on'))return story;
    const role=d.querySelector('#postw.on .pw-profile-overlay .pw-profile-card>header')||d.querySelector('#postw.on .pwmodal .pwfoot')||d.querySelector('#postw.on .pwh');if(shown(role))return role;
    const overlays=[...d.querySelectorAll('.sg-cover,.shipv')].filter(shown);
    const top=overlays.sort((a,b)=>(parseInt(getComputedStyle(a).zIndex)||0)-(parseInt(getComputedStyle(b).zIndex)||0)).pop();

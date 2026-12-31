@@ -79,10 +79,15 @@
    const c=canvas.getContext('2d'),im=c.createImageData(ww,hh);
    const left=x0*step,right=(x0+ww)*step,top=90-y0*step,bottom=90-(y0+hh)*step;
    const src=sourcesFor(left,bottom,right,top);
+   // 칸마다 모든 해역을 다시 계산하지 않게, 가로 칸 번호는 해역마다 한 번만 구한다. 결과는 test·legacy와 같다.
+   const px=new Int32Array(ww);for(let xx=0;xx<ww;xx++)px[xx]=point((x0+xx+.5)*step,0)[0];
+   const cols=src.map(a=>{const {bbox:b}=a,mid=(b[0]+b[2])/2,o=new Int32Array(ww);if(!a.done&&!a.bits)return null;for(let xx=0;xx<ww;xx++){const lo=norm((x0+xx+.5)*step-mid)+mid;if(lo<b[0]||lo>=b[2]){o[xx]=-1;continue;}const i=a.done?0:Math.floor((lo-b[0])/(b[2]-b[0])*a.worldW/a.cell);o[xx]=a.done||i>=0&&i<a.w?i:-1;}return o;});
    for(let yy=0;yy<hh;yy++){
-    const y=90-(y0+yy+.5)*step;
+    const y=90-(y0+yy+.5)*step,pj=point(0,y)[1],rows=[];let ck=-1,ch=null;
+    src.forEach((a,n)=>{const b=a.bbox;if(!cols[n]||y<=b[1]||y>b[3])return;const j=a.done?0:Math.floor((b[3]-y)/(b[3]-b[1])*a.worldH/a.cell);if(a.done||j>=0&&j<a.h)rows.push({o:cols[n],bits:a.done?null:a.bits,at:j*a.w});});
+    const seen=xx=>{const i=px[xx];if(i>>3!==ck){ck=i>>3;ch=chunk(s,ck+'_'+(pj>>3));}if(ch&&(ch[pj&7]&(128>>(i&7))))return true;for(const r of rows){const c=r.o[xx];if(c>=0&&(!r.bits||r.bits[r.at+c]))return true;}return false;};
     for(let xx=0;xx<ww;xx++){
-     const x=(x0+xx+.5)*step;if(test(s,x,y)||legacy(src,x,y)||inland?.visible(x,y))continue;
+     const x=(x0+xx+.5)*step;if(seen(xx)||inland?.visible(x,y))continue;
      const j=4*(yy*ww+xx),phase=norm(x);
      const v=Math.sin(phase*21+y*8)*4+Math.sin(y*20-phase*7)*3+Math.sin(phase*6+y*29)*2;
      im.data[j]=228+v;im.data[j+1]=233+v;im.data[j+2]=234+v;im.data[j+3]=255;

@@ -1,1 +1,1 @@
-v0.40.106 (Brisk five-exchange duel pacing; private candidate) 2026-12-30
+v0.40.110 (Public test: integrated candidate 28 - 2D duels, coast homes and terrain, 3D sailing weather, triangle sails, close naval view, globe minimap) 2027-01-01
