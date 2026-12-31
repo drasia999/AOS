@@ -4,7 +4,7 @@ import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import {BROADSIDE_PORTS} from './jv_ship_broadside_ports.js?v=1';
 import {oarRig} from './jv_sailing_oars.js?v=yeoldu18';
-import {sailRequest,sailFile,sailRendered,stableSailBounds} from './jv_ship_sailrig.js?v=legend-data1';
+import {sailRequest,sailFile,sailRendered,stableSailBounds,shapeSail} from './jv_ship_sailrig.js?v=rig10';
 const failedVariants=new Set();
 function visualModelKey(id,rig){const q=sailRequest({fleet:[{id,sailRig:rig}]},0,id),k=q.alternate?q.key:id;return failedVariants.has(k)?id:k;}
 const A='assets/ships/models/',SIZE=256,STEP=15,MAX_FRAMES=128,MAX_MODELS=8;
@@ -38,7 +38,7 @@ function init(){if(renderer)return true;if(!enabled||failed)return false;
 }
 function load(id){const base=id.split(':')[0];if(!manifest?.has(base)||pending.has(id)||models.has(id)||!init())return;
  const meta=manifest.get(base),rig=id.includes(':')?id.split(':')[1]:globalThis.JVSHIPRIGCATALOG?.[base]?.native||'square',q=sailRequest({fleet:[{id:base,sailRig:rig}]},0,base);pending.set(id,true);loader.load(A+sailFile(q,meta),g=>{
-  pending.delete(id);const s=g.scene;if(!enabled||failed){disposeScene(s);return}let box;try{box=stableSailBounds(THREE,q,sailRendered(q,meta,sailFile(q,meta)),new THREE.Box3().setFromObject(s));}catch(e){disposeScene(s);failedVariants.add(id);return;}const size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());let m=Math.max(size.x,size.y,size.z);
+  pending.delete(id);const s=g.scene;if(!enabled||failed){disposeScene(s);return}let box;try{box=stableSailBounds(THREE,q,sailRendered(q,meta,sailFile(q,meta)),new THREE.Box3().setFromObject(s));}catch(e){disposeScene(s);failedVariants.add(id);return;}shapeSail(THREE,s,q,meta);const size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());let m=Math.max(size.x,size.y,size.z);
   if(!Number.isFinite(m)||m<1e-5){disposeScene(s);return}
   const fit=new THREE.Group();fit.add(s);fit.scale.setScalar(1/m);fit.position.set(-c.x/m,-box.min.y/m,-c.z/m);
   const pivot=new THREE.Group();pivot.add(fit);const axisYaw=size.z>size.x?Math.PI/2:0;

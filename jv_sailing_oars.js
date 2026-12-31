@@ -1,5 +1,9 @@
 // Reversible visual-only Sekibune rowing rig; raw GLTF coordinates from hull raycast.
 import * as T from './vendor/three/build/three.module.js';
+import {oarPose as seaPose,WATERLINE} from './jv_sailing_oars_plus.js?v=sea3d1';
+// 배에 단 뒤 한 번 부르면 물 높이를 재어, 젓는 동안 노 끝이 물에 들어갔다 나온다. 부르지 않으면 예전 자세 그대로다.
+function seaOf(mesh,boat){boat.updateMatrixWorld(true);const m=mesh.matrixWorld.clone().invert().multiply(boat.matrixWorld),a=new T.Vector3(0,WATERLINE,0).applyMatrix4(m),b=new T.Vector3(0,WATERLINE+1,0).applyMatrix4(m),unit=b.y-a.y;return unit>1e-6?{y:a.y,unit}:null;}
+const seaDir=(sea,ph,amount,y,length)=>seaPose(ph,amount,(y-sea.y)/sea.unit+WATERLINE,length/sea.unit);
 const anchors=[[[-0.34,0.125,0.093847],[-0.34,0.125,-0.095962]],[[-0.290769,0.125,0.109432],[-0.290769,0.125,-0.110803]],[[-0.241538,0.125,0.116163],[-0.241538,0.125,-0.11929]],[[-0.192308,0.125,0.120625],[-0.192308,0.125,-0.122714]],[[-0.143077,0.125,0.122048],[-0.143077,0.125,-0.125005]],[[-0.093846,0.125,0.123864],[-0.093846,0.125,-0.125803]],[[-0.044615,0.125,0.125496],[-0.044615,0.125,-0.125814]],[[0.004615,0.125,0.121788],[0.004615,0.125,-0.127168]],[[0.053846,0.125,0.119093],[0.053846,0.125,-0.11674]],[[0.103077,0.125,0.11647],[0.103077,0.125,-0.122413]],[[0.152308,0.125,0.117337],[0.152308,0.125,-0.119071]],[[0.201538,0.125,0.111236],[0.201538,0.125,-0.113185]],[[0.250769,0.125,0.102578],[0.250769,0.125,-0.10388]],[[0.3,0.125,0.075084],[0.3,0.125,-0.07678]]];
 const rings=[[-.044,.0045,.0045],[.004,.005,.005],[.09,.0045,.0045],[.152,.004,.004],[.168,.008,.0032],[.221,.010,.002],[.245,.005,.0015],[.249,.001,.001]];
 export function oarPose(station,side,phase,amount){const ph=2*Math.PI*(phase+station*.008),sweep=-.24+amount*.33*Math.cos(ph),dy=-.058*(1-amount)+amount*(-.017-.066*Math.sin(ph));return [Math.sin(sweep),side*Math.cos(sweep),dy/.249]}
@@ -11,10 +15,10 @@ function sekibuneRig(id){
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
  const material=new T.MeshStandardMaterial({color:0xa78556,roughness:.85});
  const group=new T.InstancedMesh(geometry,material,anchors.length*2);group.frustumCulled=false;group.instanceMatrix.setUsage(T.DynamicDrawUsage);
- const axis=new T.Vector3(1,0,0),d=new T.Vector3(),q=new T.Quaternion(),mat=new T.Matrix4(),pos=new T.Vector3(),one=new T.Vector3(1,1,1);let amount=0,phase=0;
- function pose(p,a){let index=0;for(let j=0;j<anchors.length;j++)for(const anchor of anchors[j]){const [x,y,z]=anchor,[dx,dz,dy]=oarPose(j,Math.sign(z),p,a);d.set(dx,dy,dz).normalize();q.setFromUnitVectors(axis,d);pos.set(x,y,z);mat.compose(pos,q,one);group.setMatrixAt(index++,mat)}group.instanceMatrix.needsUpdate=true;}
+ const axis=new T.Vector3(1,0,0),d=new T.Vector3(),q=new T.Quaternion(),mat=new T.Matrix4(),pos=new T.Vector3(),one=new T.Vector3(1,1,1);let amount=0,phase=0,sea=null;
+ function pose(p,a){let index=0;for(let j=0;j<anchors.length;j++)for(const anchor of anchors[j]){const [x,y,z]=anchor,s=Math.sign(z);let [dx,dz,dy]=oarPose(j,s,p,a);if(sea){[dx,dy,dz]=seaDir(sea,2*Math.PI*(p+j*.008),a,y,.249);dz*=s;}d.set(dx,dy,dz).normalize();q.setFromUnitVectors(axis,d);pos.set(x,y,z);mat.compose(pos,q,one);group.setMatrixAt(index++,mat)}group.instanceMatrix.needsUpdate=true;}
  function update(dt,moving){const target=moving?1:0;amount+=(target-amount)*Math.min(1,dt*(moving?5:4));if(Math.abs(target-amount)<.002)amount=target;phase=(phase+dt*.78*amount)%1;pose(phase,amount);}
- pose(0,0);return {group,update,pose,get state(){return {phase,amount,count:anchors.length*2}}};
+ pose(0,0);return {group,update,pose,sea(boat){sea=seaOf(group,boat);pose(phase,amount);},get state(){return {phase,amount,count:anchors.length*2}}};
 }
 export const SEKIBUNE_OAR_ANCHORS=anchors;
 
@@ -29,10 +33,10 @@ function extraRig(spec){
  const group=new T.Group(),mesh=new T.InstancedMesh(geometry,material,spec.anchors.length*2);mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  // inverse of original model fitting/manifest yaw. Existing hull remains untouched.
  group.position.fromArray(spec.rawCenter);group.rotation.y=-spec.yaw;group.scale.setScalar(1/spec.scale);group.add(mesh);
- const axis=new T.Vector3(1,0,0),d=new T.Vector3(),q=new T.Quaternion(),mat=new T.Matrix4(),pos=new T.Vector3(),one=new T.Vector3(1,1,1);let amount=0,phase=0;
- function pose(p,a){let index=0;for(let j=0;j<spec.anchors.length;j++)for(const anchor of spec.anchors[j]){const [x,y,z]=anchor,ph=2*Math.PI*(p+j*spec.offset),sweep=-.24+a*.33*Math.cos(ph),dy=-.058*(1-a)+a*(-.017-.066*Math.sin(ph));d.set(Math.sin(sweep),dy/spec.length,Math.sign(z)*Math.cos(sweep)).normalize();q.setFromUnitVectors(axis,d);pos.set(x,y,z);mat.compose(pos,q,one);mesh.setMatrixAt(index++,mat)}mesh.instanceMatrix.needsUpdate=true;}
+ const axis=new T.Vector3(1,0,0),d=new T.Vector3(),q=new T.Quaternion(),mat=new T.Matrix4(),pos=new T.Vector3(),one=new T.Vector3(1,1,1);let amount=0,phase=0,sea=null;
+ function pose(p,a){let index=0;for(let j=0;j<spec.anchors.length;j++)for(const anchor of spec.anchors[j]){const [x,y,z]=anchor,ph=2*Math.PI*(p+j*spec.offset),sweep=-.24+a*.33*Math.cos(ph),dy=-.058*(1-a)+a*(-.017-.066*Math.sin(ph));d.set(Math.sin(sweep),dy/spec.length,Math.sign(z)*Math.cos(sweep));if(sea){const [u,v,w]=seaDir(sea,ph,a,y,spec.length);d.set(u,v,w*Math.sign(z));}d.normalize();q.setFromUnitVectors(axis,d);pos.set(x,y,z);mat.compose(pos,q,one);mesh.setMatrixAt(index++,mat)}mesh.instanceMatrix.needsUpdate=true;}
  function update(dt,moving){const target=moving?1:0;if(!target&&amount===0)return;amount+=(target-amount)*Math.min(1,dt*(moving?5:4));if(Math.abs(target-amount)<.002)amount=target;phase=(phase+dt*.78*amount)%1;pose(phase,amount);}
- pose(0,0);return {group,mesh,update,pose,get state(){return {phase,amount,count:spec.anchors.length*2}}};
+ pose(0,0);return {group,mesh,update,pose,sea(boat){sea=seaOf(mesh,boat);pose(phase,amount);},get state(){return {phase,amount,count:spec.anchors.length*2}}};
 }
 // Yeoldu: 11 pairs from original top artwork; lower-hull raycast in native GLB scene coordinates.
 // Canonical forward +X maps to native -Z (manifest yaw180 plus axis quarter-turn).

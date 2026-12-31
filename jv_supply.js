@@ -119,7 +119,7 @@ const pc=v=>(v>=0?'+':'')+Math.round(v*100)+'%';
 function lines(){const t=trade();return [
  [`백병전 시작 사기 ${morAdd()>=0?'+':''}${morAdd()} (기함 선장)`,`선원 피로 ${pc(fatMul()-1)}`],
  [`백병전 지휘 배율에 선장·갑판장 무력이 크게 들어가요 (60에서 +10마다 +6.7%)`,`1대1 피해`],
- [`기함 포 명중 ${pc(accAdd(0))} (선장·기함 군사 중 높은 쪽)`,`주막 소문이 맞을 확률 ${pc(rumorAdd())}`],
+ [`기함 포 명중 ${pc(accAdd(0))} (선장·기함 군사 중 높은 쪽)`,`주막 소문이 맞을 확률 ${pc(rumorAdd())}`,...(window.JVSAIL?[JVSAIL.line()]:[])],
  [`사고팔 값 ${pc(t.sell)} (주인공·기함 교역상 중 높은 쪽)`,`호감도 오름 ×${affMul().toFixed(2)}`,`선원 고용 값 ${pc(hireMul()-1)}`],
  [`폭풍에 잃는 선원 ${pc(stormMul()-1)} (주인공·갑판장 중 높은 쪽)`,`백병전 버티기·1대1 체력`]];}
 window.JVSTAT={st,postOf,best,morAdd,fatMul,accAdd,rumorAdd,trade,affMul,hireMul,stormMul,lines};

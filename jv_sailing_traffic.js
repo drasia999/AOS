@@ -1,3 +1,4 @@
+import {visualYawFix} from './jv_sailing_oars_plus.js?v=sea3d1';
 // Read-only regional encounter presentation. No game, NPC, fleet, save or encounter mutation.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const finite=(...a)=>a.every(Number.isFinite);
@@ -52,7 +53,7 @@ export function fitTrafficModel(T,scene,meta){
  if(!finite(max,size.x,size.y,size.z)||max<=.0001)throw Error('empty traffic mesh');
  const factor=8.7/max;
  const fit=new T.Group();fit.add(scene);fit.scale.setScalar(factor);fit.position.set(-center.x*factor,-box.min.y*factor-.62,-center.z*factor);
- const pivot=new T.Group();pivot.add(fit);pivot.rotation.y=(size.z>size.x?Math.PI/2:0)+(Number(meta.yawDegrees)||0)*RAD;
+ const pivot=new T.Group();pivot.add(fit);pivot.rotation.y=(size.z>size.x?Math.PI/2:0)+(Number(meta.yawDegrees)||0)*RAD+visualYawFix(meta.id);
  return {pivot,ratios:{length:Math.max(size.x,size.z)/max,beam:Math.min(size.x,size.z)/max},height:Math.max(1,size.y*factor)};
 }
 function disposeTree(root){

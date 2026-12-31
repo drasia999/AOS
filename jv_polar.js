@@ -2,8 +2,11 @@
 "use strict";
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),wrap=x=>((x+540)%360+360)%360-180;
 function season(lat,month){const peak=lat>=0?3:9;return .5+.5*Math.cos((month-peak)*Math.PI/6)}
+// 북대서양 동쪽: 따뜻한 해류 때문에 영국·북해·노르웨이 앞바다에는 겨울에도 유빙과 빙산이 없다. 경도마다 얼음이 내려오는 남쪽 끝(어림값)이다. 그림만 바뀐다.
+const ICE_EDGE=[[-50,40],[-44,58],[-38,63],[-27,65.5],[-18,66.5],[-8,70],[5,76],[20,74.5],[33,71.5],[35,64],[60,64]];
+function openSea(lo,la){if(la<=0||lo<=-50||lo>=60)return 1;let i=1;while(ICE_EDGE[i][0]<lo)i++;const [a,b]=[ICE_EDGE[i-1],ICE_EDGE[i]],e=a[1]+(b[1]-a[1])*(lo-a[0])/(b[0]-a[0]);return clamp((la-e)/2)}
 function climate(lo,la,m){const a=Math.abs(la),cold=season(la,m);if(a<48)return {pack:0,berg:0,snow:0};const atl=la>0&&lo>-73&&lo<5,pac=la>0&&(lo>145||lo< -145),edge=la<0?59:atl?59:pac?62:69;
-return {pack:clamp((a-edge+6*cold)/10)*(.25+.75*cold),berg:clamp((a-(la<0?53:atl?51:pac?57:65))/10)*.58,snow:clamp((a-62+5*cold)/13)}}
+const open=openSea(lo,la);return {pack:open*clamp((a-edge+6*cold)/10)*(.25+.75*cold),berg:open*clamp((a-(la<0?53:atl?51:pac?57:65))/10)*.58,snow:clamp((a-62+5*cold)/13)}}
 function hash(i,j,k){let x=Math.imul(i+197,1597334677)^Math.imul(j+313,3812015801)^Math.imul(k+41,1103515245);x=Math.imul(x^(x>>>16),2246822519);return ((x^(x>>>13))>>>0)/4294967296}
 function samples(lo,la,m,r,step,wet){if(Math.abs(la)<45)return [];const c=Math.max(.15,Math.cos(la*Math.PI/180)),ny=Math.ceil(r/step),iy=Math.floor(la/step),out=[];
 for(let y=iy-ny;y<=iy+ny;y++){const dx=360/Math.ceil(360*Math.max(.15,Math.cos((y+.5)*step*Math.PI/180))/step),ix=Math.floor(lo/dx);for(let x=ix-ny-2;x<=ix+ny+2;x++){const gx=((x%Math.round(360/dx))+Math.round(360/dx))%Math.round(360/dx);const X=wrap((x+.22+.55*hash(gx,y,1))*dx),Y=(y+.22+.55*hash(gx,y,2))*step;if(Math.abs(Y)>88)continue;const d=Math.hypot(wrap(X-lo)*c,Y-la),q=climate(X,Y,m);if(d>r||q.pack+q.berg===0||!wet(X,Y))continue;const berg=hash(gx,y,4)<q.berg*.31,choice=hash(gx,y,3);if(!berg&&choice>q.pack*.85)continue;const size=berg?3.2+hash(gx,y,5)*8:1.2+hash(gx,y,5)*4.8;

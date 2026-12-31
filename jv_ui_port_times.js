@@ -121,7 +121,9 @@ function simFraction(s,inPort){
 function readClock(s,inPort=false,p=null){
  const f=simFraction(s,inPort),hour=(6+f*24)%24; // 게임 하루는 새벽 6시부터 시작
  const lat=Number(p?.lat??s.lat)||0,lon=Number(p?.lon??s.lon)||0,day=Number(s.day)||0;
- return {...solar(hour,lat,day),day,lat,lon,frac:f,lunar:moonPhase(day,f),season:season(day,lat,lon),weather:visualWeather(s,day,f,lat,p?.region??s.sea,!inPort&&typeof stormT==='number'&&stormT>0,lon)};
+ // 저장된 비구름이 폭풍 구간이면 다시 접속해도 폭풍으로 보인다. 관리자 시험 날씨는 화면에만 쓰고 저장 기록은 그대로 계산한다.
+ const X=window.JVWX,real=visualWeather(s,day,f,lat,p?.region??s.sea,!inPort&&((typeof stormT==='number'&&stormT>0)||!!X?.savedStorm(s,day+f)),lon),shown=(!inPort&&X?.forcedKind())||real;
+ return {...solar(hour,lat,day),day,lat,lon,frac:f,lunar:moonPhase(day,f),season:season(day,lat,lon),weather:shown};
 }
 const attr=(el,key,v)=>{if(el&&el.dataset[key]!==String(v))el.dataset[key]=String(v);};
 const vari=(el,key,value)=>{value=String(value);if(el&&el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value);};
@@ -271,7 +273,7 @@ function drawBolt(){
 }
 function stormLightning(kind){
  const now=performance.now(),live=typeof stormT==='number'&&stormT>0;
- if(kind!=='squall'||reduced.matches||document.hidden){
+ if(kind!=='squall'||reduced.matches||document.hidden||window.JVWX?.in3d){ // 입체 화면은 jv_sailing_weather.js가 번개와 천둥을 함께 낸다
   nextLightning=0;stormFlashEnd=0;thunderDue=0;stormWasLive=false;if(stormGlow){stormGlow.classList.remove('jv-lightning-active');stormGlow.replaceChildren();}return;
  }
  if(!nextLightning)nextLightning=now+2400;
@@ -284,11 +286,12 @@ function stormLightning(kind){
  }else if(stormFlashEnd&&now>=stormFlashEnd){stormFlashEnd=0;stormGlow?.classList.remove('jv-lightning-active');stormGlow?.replaceChildren();}
  if(thunderDue&&now>=thunderDue){
   thunderDue=0;const j=window.JV,a=j?.AU;
-  if(a?.unlocked&&a.sfx>0&&j.sfxHas?.('sea_thunder')&&now-lastThunder>8500){lastThunder=now;j.sfx?.('sea_thunder',live?.48:.38);}
+  if(window.JVWX)JVWX.thunder(now);
+  else if(a?.unlocked&&a.sfx>0&&j.sfxHas?.('sea_thunder')&&now-lastThunder>8500){lastThunder=now;j.sfx?.('sea_thunder',live?.48:.38);}
  }
 }
-function stopRainSound(){if(rainStop)rainStop();if(windSurfStop)windSurfStop();rainStop=null;windSurfStop=null;rainSoundKey='';}
-function updateRainSound(kind){const j=window.JV,a=j?.AU;
+function stopRainSound(){window.JVWX?.stopLoops();if(rainStop)rainStop();if(windSurfStop)windSurfStop();rainStop=null;windSurfStop=null;rainSoundKey='';}
+function updateRainSound(kind){if(window.JVWX){JVWX.loopSound();return;}const j=window.JV,a=j?.AU;
  const liveStorm=typeof stormT==='number'&&stormT>0;
  if(!['rain','squall'].includes(kind)||document.hidden||(liveStorm&&stormT>17)||!a?.unlocked||!(a.sfx>0)||!j.sfxHas?.('sea_rain')){stopRainSound();return;}
  const key=kind+'|'+Math.round(a.sfx*20);

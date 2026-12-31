@@ -1,14 +1,21 @@
 /* Visual-only exact Hyeopseon sail alternate and bounded cloth/batten/mast flex. No gameplay state writes. */
-import './jv_ship_rig_catalog.js?v=2';
+import './jv_ship_rig_catalog.js?v=5';
+import {shapeTriangle} from './jv_ship_triangle.js?v=5';
+import {dropLoose} from './jv_ship_scraps.js?v=5';
 const ID='hyeopseon';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=(lo,hi,x)=>{const t=clamp((x-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
-export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'',legend=globalThis.JVLEGENDSHIPS?.rig(ship),known=globalThis.JVSHIPRIGCATALOG?.[ship]||legend,native=known?.native||null,rig=legend?.native||(record.id===ship&&record.sailRig==='triangle'?'triangle':'square'),alternate=known?.alternates?.[rig]||null,supported=native===rig||!!alternate;return {id:ship,rig,native,alternate,supported,key:ship+':'+rig};}
-export function sailFile(request,meta){const a=request.alternate;return a&&meta?.file===a.base?a.file:meta?.file;}
+export function sailRequest(s,selected=0,id){const record=s?.fleet?.[selected]||s?.fleet?.[0]||{id:s?.ship};const ship=id||record.id||s?.ship||'',legend=globalThis.JVLEGENDSHIPS?.rig(ship),known=globalThis.JVSHIPRIGCATALOG?.[ship]||legend,native=known?.native||null,rig=legend?.native||globalThis.JVSHIPRIGOF(record.id===ship?record:{id:ship}),alternate=known?.alternates?.[rig]||null,supported=native===rig||!!alternate;return {id:ship,rig,native,alternate,supported,key:ship+':'+rig};}
+export function sailFile(request,meta){const a=request.alternate;return a&&!a.made&&meta?.file===a.base?a.file:meta?.file;}
 export function sailRendered(request,meta,file){return request.alternate&&file===request.alternate.file&&file!==meta.file?request.rig:request.native||'original';}
+/** 원화 파일이 따로 없는 삼각돛은 읽은 모형의 돛을 좁혀 만든다. 만들었으면 true. 모형 파일은 그대로다. */
+export function shapeSail(T,g,request,meta){const made=makeTriangle(T,g,request,meta);
+ // 돛 원화가 따로 있는 배는 다른 모형을 읽었을 수 있어 건너뛴다.
+ if(!request.alternate||request.alternate.made)try{dropLoose(T,g,request.id,made);}catch(e){console.warn('Loose rigging kept.',request.id,e);}return made;}
+function makeTriangle(T,g,request,meta){const a=request.alternate;if(!a?.made||request.rig!=='triangle')return false;try{return !!shapeTriangle(T,g,request.id,meta?.yawDegrees);}catch(e){console.warn('Triangle sail shape unavailable; keeping square sail.',request.id,e);return false;}}
 export function sailStatus(request,rendered,reason=''){return {id:request.id,requested:request.rig,native:request.native,rendered,supported:request.supported,fallback:request.rig!==rendered,reason};}
 const rigName=r=>r==='triangle'?'삼각돛':r==='square'?'사각돛':r==='mixed'?'혼합돛':'기존 돛';
 export function sailCaption(s){if(!s)return '';if(!s.fallback)return ' · '+rigName(s.rendered);if(s.reason)return ' · '+rigName(s.requested)+' 원화 불러오기 실패 ('+rigName(s.rendered)+')';return ' · '+rigName(s.requested)+' 성능 적용 · 원화 준비 중 ('+rigName(s.rendered)+')';}
-export function stableSailBounds(T,request,rendered,box){const a=request.alternate;if(!a||rendered!==request.rig)return box;
+export function stableSailBounds(T,request,rendered,box){const a=request.alternate;if(!a||a.made||rendered!==request.rig)return box;
  const ok=a.boundAxes.every(i=>Math.abs(box.min.getComponent(i)-a.refMin[i])<.001&&Math.abs(box.max.getComponent(i)-a.refMax[i])<.001);if(!ok)throw Error('Alternate sail model bounds mismatch');return new T.Box3(new T.Vector3(...a.refMin),new T.Vector3(...a.refMax));}
 export function sailWeights(x,y,z){if(y<=-.19)return [0,0];const mast=smooth(-.19,.42,y),cloth=smooth(-.19,-.15,y)*(1-smooth(.355,.40,y))*(1-smooth(.09,.21,Math.abs(z+.01)))*smooth(.015,.035,Math.abs(x));return [mast,cloth];}
 export function buildSailMotion(base,scale,offset,{rig='square'}={}){
