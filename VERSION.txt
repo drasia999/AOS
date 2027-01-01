@@ -1,1 +1,2 @@
+v0.40.112 (Public test: v0.40.111 + 3D harbor towns and arrival scenes at nine ports, PC only; admin port investment level editor, PC only; phones keep the previous code) 2027-01-01
 v0.40.111 (Public test: v0.40.110 + new 60s opening on PC; phones keep the previous opening) 2027-01-01

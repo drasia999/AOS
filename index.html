@@ -230,7 +230,7 @@ body.seaview #seaBadge{display:block}
 .am-story-pop .pcard{width:min(570px,94vw);max-height:86dvh;overflow:auto}.am-story-pop h2{font-size:21px;margin:4px 0 10px}.am-story-cg{width:100%;max-height:42dvh;object-fit:contain;border-radius:6px}.am-story-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.amtrade-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0}.amtrade-row img{width:35px;height:35px;object-fit:contain}.jv-am-recruit img{max-width:90px;max-height:125px;object-fit:contain}
 .who[data-char]{position:relative;overflow:visible}.who[data-char]::after{content:'';position:absolute;right:-1px;bottom:-1px;width:48%;height:48%;background:url('assets/ui/hero-letter-h.svg') center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 1px 1px #210e00)}
 </style>
-<script>/* ⓘ 설명 버튼 v0.17.3 — 설명은 눌러서 보기 */
+<script>/* 3D 항구와 입항 장면은 PC에만 켠다(실제 휴대폰 검수 전). 휴대폰은 예전 3D 항해 파일을 그대로 쓴다 */window.JV_PC=!matchMedia('(pointer: coarse)').matches;</script><script>/* ⓘ 설명 버튼 v0.17.3 — 설명은 눌러서 보기 */
 // J 12-19: 다른 화면(겨루기·해전·이야기)으로 넘어갈 때 떠 있는 창 모두 닫기
 /* 장면 순서 문 (J 12-19 「동시진행하다 꼬이지 않게」): 해전·1대1·이야기는 한 번에 하나. 앞 장면이 끝날 때까지 기다렸다가 시작(최대 90초, 서로 기다려 멈추는 일 없게) */
 window._scnQ=[];window.sceneWait=function(busy,fn){if(!window._scnQ.length&&!busy())return fn();window._scnQ.push({busy,fn,t0:0});window._scnP=window._scnQ.length;if(!window._scnIv)window._scnIv=setInterval(()=>{const Q=window._scnQ,h=Q[0];if(!h){clearInterval(window._scnIv);window._scnIv=0;window._scnP=0;return;}if(!h.t0)h.t0=Date.now();if(h.busy()&&Date.now()-h.t0<90000){h.idle=0;return;}if((h.idle=(h.idle||0)+1)<2)return;/* 0.5초 조용해야 */Q.shift();window._scnP=Q.length;try{h.fn();}catch(e){console.error(e);}},250);return null;};
@@ -469,10 +469,11 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
 <button class="btn sm" id="aWeather">🌧 날씨 시험</button>
 <button class="btn sm" id="aPort">🏯 항구 관리</button>
+<button class="btn sm" id="aInv">⚓ 항구 투자 단계(레벨) 조정</button>
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.111 · 2027-01-01</div>
+<div id="ver">v0.40.112 · 2027-01-01</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2865,6 +2866,7 @@ function enterPort(pi,silent,adminJump=false){if(helmOwner)helmOff();const dst=P
  const block=!silent&&!chartRedock(dst)&&amGate(amRouteFrom(),dst);
  if(block){toast(block);return;}
  if(!silent&&!adminJump&&autoRelayArrival(pi))return;
+ if(!silent&&!adminJump&&window.JVARRIVE?.begin(pi))return;
  if(S.autoJourney?.finalPi===pi){S.lastAutoJourney={...S.autoJourney,arrivedDay:S.day};delete S.autoJourney;}
  if(!silent){window.JVLOG?.noteArrival(pi);if(S.autoJourney?.servicePi===pi)S.autoJourney.servicePi=null;itineraryArrival(pi);if(S.routePlan&&S.routePlan.ports[S.routePlan.step]!==pi)endItinerary();}
  if(!silent||S.inPort!=null)window.JVGLOBAL?.settle(S);
@@ -3970,7 +3972,7 @@ function paintSeaSkin(){
  document.body.classList.add('sea-corners');$('bSeaTools').hidden=false;$('bSurvey').hidden=false;
  if(S&&scene==='sea')updHud();
 }
-async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active||window.JVSAILDEPTH?.status().opening){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=int27-round8').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');const pending=v.open(),request=v.status().request;if(!await pending){const e=v.status();if(!e.active&&!e.opening&&e.request===request&&e.error!=='cancelled')toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
+async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active||window.JVSAILDEPTH?.status().opening){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import(window.JV_PC?'./pc/jv_sailing_depth.js?v=r112':'./jv_sailing_depth.js?v=int27-round8').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');const pending=v.open(),request=v.status().request;if(!await pending){const e=v.status();if(!e.active&&!e.opening&&e.request===request&&e.error!=='cancelled')toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
 function openSeaTools(edges=false){
  if(scene!=='sea'||!S||S.inPort!=null||seaMenuOn())return;
  const d=$('mobileSeaDialog'),from=document.activeElement;
@@ -4225,14 +4227,14 @@ function loop(t){
  seaFrame('이동',()=>{
   if(offlineFrame()){updHudThrottle();drawWind();return;}
   offlineCheckpoint();
-  if(waitingVoyage===false&&!seaFrameRenderBlocked&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&!window.JVHUDLAYOUT?.editing&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,.game-update-ask,#story.on,.jvh-dialog[open],#mobileSeaDialog[open],.awask,.jv-save-manager[open]')){
+  if(waitingVoyage===false&&!seaFrameRenderBlocked&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&!window.JVARRIVE?.busy&&!window.JVHUDLAYOUT?.editing&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,.game-update-ask,#story.on,.jvh-dialog[open],#mobileSeaDialog[open],.awask,.jv-save-manager[open]')){
    const state=S,lo=S.lon,la=S.lat;
    for(let i=0;i<fast;i++){stepSea(dt*.5);if(S!==state||S.inPort!=null)break;}
    if(S===state&&(lo!==S.lon||la!==S.lat))seaFrame('발견 알림',()=>window.JVFIND?.sight(t,seaLine)||window.JVFIND?.passage(t,seaLine));
    seaFrame('항해 정보',()=>{updHudThrottle();drawWind();});
   }
  });
- const ok=seaFrame('화면',()=>{render();return true;},f=>{if(f.count>=3)seaFrameRenderBlocked=true;try{if(typeof ctx.reset==='function')ctx.reset();else cv.width=cv.width;}catch(_){}});
+ const ok=seaFrame('화면',()=>{if(!window.JVARRIVE?.busy)render();return true;},f=>{if(f.count>=3)seaFrameRenderBlocked=true;try{if(typeof ctx.reset==='function')ctx.reset();else cv.width=cv.width;}catch(_){}});
  if(ok)seaFrameRenderBlocked=false;
 }
 let hudT=0;function updHudThrottle(){if(performance.now()-hudT>500){hudT=performance.now();updHud();}}
@@ -4284,7 +4286,7 @@ function setSeaZoom(z){
  if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.zoomBy(Math.max(.65,Math.min(1.55,zoom/z)));return;}
  const entering=z>max*1.04&&z>zoom&&performance.now()>sailZoomBlock&&!sailZoomOpening&&seaCanvasUsable();
  zoom=Math.max(minSeaZoom(),Math.min(max,z));
- if(entering){window.JVCOASTVECTOR?.prefetch(S?.lon,S?.lat);sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=int27-round8').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
+ if(entering){window.JVCOASTVECTOR?.prefetch(S?.lon,S?.lat);sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import(window.JV_PC?'./pc/jv_sailing_depth.js?v=r112':'./jv_sailing_depth.js?v=int27-round8').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
 }
 let seaZoomFrame={owner:null,z:1.6,at:0};
 function drawSeaZoom(){
@@ -4821,7 +4823,7 @@ function admPortEditor(trigger){
    const max=Math.max(ADM_INV_MAX,old[k]),presets=[0,...INV_TH].map((v,i)=>[v,i+'단계']).concat([[0,'최소'],[max,'최대']]).map(([v,txt])=>'<button type="button" class="btn sm" data-ae-key="'+k+'" data-ae-set="'+v+'">'+txt+'</button>').join('');
    rows+='<section><label>'+ico+' '+nm+' <small>현재 '+invLv(old[k])+'단계 · '+NY(old[k])+'</small><input data-ae-value="'+k+'" aria-label="'+nm+' 투자치" inputmode="numeric" pattern="[0-9]*" maxlength="16" type="text" autocomplete="off" value="'+values[k]+'"></label><small data-ae-preview="'+k+'"></small><div class="row ae-presets">'+presets+'</div><small>최대 '+NY(max)+'</small></section>';
   }
-  d.innerHTML='<h3>⚓ '+plainPortText(q.ko)+' · 관리자</h3><p><small>상업·공업·조선 투자치를 직접 설정합니다. 골드·월별 투자 기록·시간은 바뀌지 않습니다.</small></p><div class="adm-editor-rows">'+rows+'</div><p data-ae-yard></p><p data-adm-err role="status"></p><div class="row ae-actions">'+btn('review','적용 검토','main')+btn('menu','기존 관리자 메뉴')+btn('close','닫기')+'</div>';
+  d.innerHTML='<h3>⚓ '+plainPortText(q.ko)+' · 투자 단계(레벨) 조정</h3><p><small>지금 정박한 항구의 상업·공업·조선 투자 단계(0~5)와 투자치를 직접 설정합니다. 골드·월별 투자 기록·시간은 바뀌지 않습니다.</small></p><div class="adm-editor-rows">'+rows+'</div><p data-ae-yard></p><p data-adm-err role="status"></p><div class="row ae-actions">'+btn('review','적용 검토','main')+btn('menu','기존 관리자 메뉴')+btn('close','닫기')+'</div>';
   preview();
  }
  function read(){return Object.fromEntries(INV_K.map(([k])=>[k,d.querySelector('[data-ae-value="'+k+'"]')?.value]));}
@@ -4841,6 +4843,8 @@ function admPortEditor(trigger){
  });
  document.body.append(d);if(admin){$('adm').classList.remove('on');form();}else activation();d.showModal();
 }
+// 관리자 메뉴의 투자 단계 단추: 정박 중이면 바로 조정 창, 바다면 항구를 고르는 지도(실제 휴대폰 검수 전이라 PC에만)
+if(!window.JV_PC)$('aInv').remove();else $('aInv').onclick=e=>{if(!admin||!S)return;if(S.inPort!=null&&PORTS[S.inPort]?.kind!=='find')return admPortEditor(e.currentTarget);toast('투자 단계는 정박한 항구에서 조정해요. 지도에서 항구를 골라 「바로 입항」을 눌러 주세요.');admPort();};
 // 인물창 사진 5번 탭으로만 부른다. 탭은 여는 몸짓일 뿐이고, 관리자 켜기는 예전과 같은 확인 창에서만 된다. 저장 값은 건드리지 않는다.
 function admEnter(trigger){
  const owner=S,born=performance.now();if(!owner)return;
@@ -4858,7 +4862,7 @@ function admEnter(trigger){
 }
 function admPort(view={z:1,cx:WW/2,cy:WH/2}){if(!admin)return;if(!S)return toast('게임을 시작한 뒤에 쓸 수 있어요');$('adm').classList.remove('on');document.querySelector('.admlist')?.remove();
  const owner=S,p=S.inPort!=null?PORTS[S.inPort]:null;let h=`<b>🏯 항구 관리 (관리자)</b>`;
- const invHtml=p&&p.kind!=='find'?`<p>⚓ ${p.ko} · 조선소 등급 <span data-adm-yard-grade>${yardGrade(p)}</span> <button class="btn sm main" data-adm-local-invest>항구 투자치 설정</button></p>`:'<small>정박한 항구에서 투자치를 정할 수 있어요.</small>';
+ const invHtml=p&&p.kind!=='find'?`<p>⚓ ${p.ko} · 조선소 등급 <span data-adm-yard-grade>${yardGrade(p)}</span> <button class="btn sm main" data-adm-local-invest>항구 투자 단계(레벨) 조정</button></p>`:'<small>정박한 항구에서 투자치를 정할 수 있어요.</small>';
  h+=`<p style="margin:4px 0">모든 해역과 항구가 보여요. 해역을 누르거나 확대해서 항구를 고르세요.</p>
  <canvas id="adm-wcv" aria-label="관리자 세계지도" style="width:min(100%,154svh);height:auto;display:block;margin:auto;border:1px solid var(--ink);border-radius:4px"></canvas>
  <div class="row" style="gap:5px;flex-wrap:wrap;margin:6px 0"><button class="btn sm" data-admzoom="in" aria-label="지도 확대">＋</button><button class="btn sm" data-admzoom="out" aria-label="지도 축소">－</button><button class="btn sm" data-admzoom="all">전체 지도</button><span data-admmap-name aria-live="polite">지도에서 항구 선택</span><button class="btn sm main" data-admportgo disabled>바로 입항</button></div>${invHtml}`;
@@ -4901,7 +4905,7 @@ function autoNext(){if(!autoOn||!S)return;if(S.inPort!=null){S.food=supMax(FS())
   }return r;};}
 // 세계지도가 열려 있는 동안 배 위치를 1초마다 다시 그림
 setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv')&&(!wvSmall($('wcv'))||++wvTick%4===0))drawWorld();},1000);
-window.SFX=SFX;window.JV={crewMin,crewF,sightR,siteRevealed,resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,oceanElapsed,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},get npcRegion(){return npcR},seaFleetVisible,seaRegionContains:inBox,chartHullSize,GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,beginItinerary,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,supBill,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,presentationHeading,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
+window.SFX=SFX;window.JV={crewMin,crewF,sightR,siteRevealed,resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,oceanElapsed,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},get npcRegion(){return npcR},seaFleetVisible,seaRegionContains:inBox,chartHullSize,GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,beginItinerary,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,supBill,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,presentationHeading,setTarget,enterPort:(...a)=>window.JVARRIVE?JVARRIVE.direct(()=>enterPort(...a)):enterPort(...a),portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
 <link rel="stylesheet" href="jv_shopgrid.css?v=9"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_port_compact_ui.css?v=1"><link rel="stylesheet" href="jv_secondary_compact_ui.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=11"></script><script src="jv_signature.js?v=8"></script><script src="jv_character3d_bootstrap.js?v=1"></script><script src="jv_duel_motion.js?v=16"></script><script src="jv_duel.js?v=104"></script><script src="jv_ship3d_bootstrap.js?v=rig10"></script><script src="jv_coast_vector.js?v=2"></script><script src="jv_naval_depth.js?v=1"></script><script src="jv_naval_cinematic.js?v=4"></script><script src="jv_naval.js?v=131"></script>
@@ -4915,7 +4919,7 @@ window.SFX=SFX;window.JV={crewMin,crewF,sightR,siteRevealed,resumeEmergencyVoyag
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=4"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=6"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_season_art_manifest.js?v=1"></script><script src="jv_chart_biome.js?v=1"></script><script src="jv_chart_detail.js?v=2"></script><script src="jv_season.js?v=4"></script><script src="jv_season_bgm_manifest.js?v=1"></script><script src="jv_season_bgm.js?v=1"></script><script src="assets/world2/sparse.js?v=3"></script><script src="jv_world2.js?v=4"></script><script src="jv_polar.js?v=3"></script><script src="jv_continuous.js?v=22"></script><script src="jv_world_directory.js?v=4"></script>
+<script>if(window.JV_PC)document.write('<script src="pc/jv_arrival_ui.js?v=r112"><\/script><script src="pc/jv_arrival_warm.js?v=r112"><\/script>');</script><script src="jv_season_art_manifest.js?v=1"></script><script src="jv_chart_biome.js?v=1"></script><script src="jv_chart_detail.js?v=2"></script><script src="jv_season.js?v=4"></script><script src="jv_season_bgm_manifest.js?v=1"></script><script src="jv_season_bgm.js?v=1"></script><script src="assets/world2/sparse.js?v=3"></script><script src="jv_world2.js?v=4"></script><script src="jv_polar.js?v=3"></script><script src="jv_continuous.js?v=22"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=2"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=14"></script>
@@ -5071,6 +5075,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  else{toTitle();toast('자동으로 이어가지 못했어요. 다시 「이어하기」를 누르거나 원하는 저장을 직접 선택해 주세요.',5000);}
 },{once:true});
 </script>
-<script type="module">import {createChartCompass} from "./jv_chart_compass.js?v=1";createChartCompass();if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=int27-round8').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
+<script type="module">import {createChartCompass} from "./jv_chart_compass.js?v=1";createChartCompass();if(new URLSearchParams(location.search).get('sailing3d')==='1')import(window.JV_PC?'./pc/jv_sailing_depth.js?v=r112':'./jv_sailing_depth.js?v=int27-round8').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
 </body>
 </html>
