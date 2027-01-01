@@ -31,7 +31,8 @@
   const slow=setTimeout(()=>{tired=true;skip();},12000),stuck=setTimeout(()=>{if(!window.JVSAILDEPTH)skip();},6500);cur={port:p.ko,ui,started:t0};let shown=false;
   try{const go=(async()=>{const d=window.JVSAILDEPTH||await import(MODULE).then(()=>window.JVSAILDEPTH);if(over||!d?.arrive)return false;return d.arrive(p,ui);})().catch(e=>{console.warn('Arrival scene unavailable',e);return false;});
    shown=(await Promise.race([go,quit]))===true;}
-  finally{clearTimeout(slow);clearTimeout(stuck);over=true;box.classList.add('out');if(shown)seen.add(pi);if(window.JVSAILDEPTH?.status().arrivalNote==='too slow to be worth the wait')tired=true;
+  finally{clearTimeout(slow);clearTimeout(stuck);over=true;box.classList.add('out');if(shown)seen.add(pi);try{if(window.JVSAILDEPTH?.status?.()?.arrivalNote==='too slow to be worth the wait')tired=true;}catch(_){} // a note that cannot be read must not keep the ship out of port
+  
    for(const n of ['keydown','keyup','keypress'])window.removeEventListener(n,key,true);document.removeEventListener('visibilitychange',hide);document.body.classList.remove('jv-arriving');busy=false;cur=null;
    const j=window.JV;last={port:p.ko,shown,ready:readyAt,ms:Math.round(performance.now()-t0)};try{if(j?.S===s&&s.inPort==null&&j.scene==='sea')direct(()=>j.enterPort(pi));}finally{box.style.pointerEvents='none';box.animate?.([{opacity:1},{opacity:0}],{duration:420}).finished.finally(()=>box.remove());if(!box.animate)box.remove();if(opener?.isConnected)opener.blur?.();}}}
  let last=null;
