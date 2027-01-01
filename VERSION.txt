@@ -1,1 +1,1 @@
-v0.40.110 (Public test: integrated candidate 28 - 2D duels, coast homes and terrain, 3D sailing weather, triangle sails, close naval view, globe minimap) 2027-01-01
+v0.40.111 (Public test: v0.40.110 + new 60s opening on PC; phones keep the previous opening) 2027-01-01
