@@ -3,7 +3,7 @@
 // and only when the game is idle. Once they are in and the harbour is close, the 3D view is asked to rehearse that shore out of sight. Nothing is read into the save, and a failure is silent.
 (()=>{
  const H='assets/harbor3d/',B=H+'boats/moored_',EAST=['jounseon','hyeopseon','kobaya','fuchuan'],FAR=['harbor_coralstone','harbor_mudbrick','harbor_tiles_europe','harbor_bark'];
- const COAST={'부산포':EAST,'히라도':EAST,'천주':EAST,'믈라카':['jong','prau'],'호르무즈':['sambuk','dhow'],'베르겐':['cog'],'베네치아':['galley','caravel'],'킬와':['dhow'],'캘리컷':['sambuk','dhow']};
+ const COAST={'부산포':EAST,'천주':EAST,'믈라카':['jong','prau'],'호르무즈':['sambuk','dhow'],'베르겐':['cog'],'베네치아':['galley','caravel'],'킬와':['dhow'],'캘리컷':['sambuk','dhow']};
  const BASE=['harbor_plaster','harbor_wood','harbor_tiles_east','harbor_brick','harbor_ashlar','harbor_thatch'].map(f=>H+f+'.webp?v=1');
  const LAND=['tree_broad','tree_pine','tree_palm','tree_broad_branch','tree_pine_branch','rock','ground_grass','ground_tropical','ground_sand','ground_road','ground_stone','ground_arid'].map(f=>'assets/coastal3d/'+f+'.webp?v=1');
  const done=new Set(),state={ports:[],files:0,bytes:0,failed:0,rest:0};let busy=false,kit=[],lost=0,rests=0;const tries=new Map(),miss=()=>{state.failed++;if(++lost>=5){lost=0;state.rest=Date.now()+Math.min(300000,15000*2**rests++);}}; // after five failures it rests for a while and then tries again

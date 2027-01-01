@@ -2,7 +2,7 @@
 // Stands between "입항" and the port screen for ports that have a finished 3D harbour. The real arrival (enterPort) runs once, after the scene,
 // after a skip, or at once when 3D is unavailable. Nothing is saved here; closing the game midway leaves the ship at sea as before.
 (()=>{
- const MODULE=new URL('pc/jv_sailing_depth.js?v=r112',location.href).href,PORTS=new Set(['부산포','히라도','천주','믈라카','호르무즈','베르겐','베네치아','킬와','캘리컷']),seen=new Set();let busy=false,pass=false,mute=false,cur=null,tired=false; // tired: this device once could not get a scene ready in time; from then on only a shore made ahead is shown, nobody waits twice for nothing
+ const MODULE=new URL('pc/jv_sailing_depth.js?v=r112',location.href).href,PORTS=new Set(['부산포','천주','믈라카','호르무즈','베르겐','베네치아','킬와','캘리컷']),seen=new Set();let busy=false,pass=false,mute=false,cur=null,tired=false; // tired: this device once could not get a scene ready in time; from then on only a shore made ahead is shown, nobody waits twice for nothing
  const css=document.createElement('style');css.textContent=`body.jv-arriving>*:not(#sailing-depth-lab):not(#jv-arrive):not(script):not(style){opacity:0!important;visibility:hidden!important;pointer-events:none!important}body.jv-arriving #sail-depth-ports,body.jv-arriving #sail-navigation-hud{display:none!important}
 #jv-arrive{position:fixed;inset:0;z-index:2147480000;touch-action:none;color:#fff3d6;font-family:inherit;cursor:pointer;overflow:hidden}
 #jv-arrive .veil{position:absolute;inset:0;background:#16201f center/cover no-repeat;transition:opacity .7s;box-shadow:inset 0 0 180px 60px #0b1110}
