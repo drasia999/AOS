@@ -289,7 +289,9 @@ async function model(id,quiet=false){const s=state();if(!s)return;const request=
 
 async function currentWet(s){if(!await JVPLANET.ensureReady())return false;if(s.oceanFree||s.oceanRun)return JVPLANET.water(s.lon,s.lat)===true;let fine=window.JVCONT?.position(s);for(let i=0;fine==='pending'&&i<12;i++){await new Promise(r=>setTimeout(r,120));if(s!==state())return false;fine=window.JVCONT?.position(s)}if(typeof fine==='boolean')return fine;if(fine==='pending')return false;const [gx,gy]=window.JV.toGrid(s.sea,s.lon,s.lat);return window.JV.isSea(s.sea,gx,gy)||JVPLANET.water(s.lon,s.lat)===true}
 let gentle=false; // 저절로 다시 열릴 때(출항 등): 해도를 쓰고 있으므로 해안을 한 화면에 조금씩 만든다
-async function open({fromChart=false,auto=false}={}){
+let openJob=null; // the 3D view being opened right now, so that an arrival can wait for it to let go
+async function open(o){if(lab.active||opening)return openView(o);const job=openView(o);openJob=job;try{return await job;}finally{if(openJob===job)openJob=null;}}
+async function openView({fromChart=false,auto=false}={}){
  const s=state();if(lab.active)return true;if(opening)return false;if(!permitted()||lab.contextLost){lab.error='sea only or unavailable';return false;}
  dropDraft();clearWarmTimer();pref(true);blocked=false;lab.error=null;opening=true;gentle=auto&&trafficLowPower();modeUi();const e=++epoch,t0=performance.now();lab.request=e;const current=()=>e===epoch&&s===state()&&permitted()&&!blocked;
  try{
@@ -401,7 +403,11 @@ async function rehearse(port,idle){
 }
 // Arrival scene. Shows the harbour in this view and hands back; it never touches position, saves or docking. Resolves true when the ship lay at the jetty.
 async function arrive(port,ui){
- const s=state();if(!s||cine||opening||blocked||lab.contextLost||!TOWNS[port?.ko]||!permitted())return false;const was=desired,alive=()=>state()===s&&s.inPort==null&&!blocked&&!lab.contextLost&&!ui.over();let finished=false,own=null;
+ const s=state();if(!s||cine||opening&&!openJob||blocked||lab.contextLost||!TOWNS[port?.ko]||!permitted())return false;
+ if(opening){ // "입항" pressed while the 3D view was still opening: that opening steps aside first, then the scene plays as usual
+  const hold=++epoch,free=await Promise.race([openJob.then(()=>true,()=>true),new Promise(r=>setTimeout(r,3000,false)),...(ui.gone?[ui.gone.then(()=>false)]:[])]),mineStill=hold===epoch;if(mineStill){opening=false;lab.error=null;modeUi();}
+  if(!free||!mineStill||ui.over()||cine||opening||blocked||lab.contextLost||state()!==s||!permitted()){if(mineStill&&!lab.active)scheduleWarmRelease();return false;}}
+ const was=desired,alive=()=>state()===s&&s.inPort==null&&!blocked&&!lab.contextLost&&!ui.over();let finished=false,own=null;
  const mine=++epoch;opening=true;lab.error=null;clearWarmTimer();cancelCoastJob();cancelAnimationFrame(raf); // the curtain is down: nothing behind it needs drawing
  lab.arrivalNote=null;const prep={},t0=performance.now();let tk=t0;const mark=n=>{const q=performance.now();prep[n]=Math.round(q-tk);tk=q;};lab.arrivalPrep=prep;
  const late=ms=>{if(performance.now()-(ui.t0??t0)<ms)return false;lab.arrivalNote='too slow to be worth the wait';return true;}; // a slow line or a slow device: straight into port instead of a long curtain
