@@ -472,7 +472,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.110 · 2027-01-01</div>
+<div id="ver">v0.40.111 · 2027-01-01</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -4694,19 +4694,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkGameV
 function toTitle(){scene='title';stopSea();show('title');refreshContinue();playBgm('title');}
 window.addEventListener('storage',e=>{if(scene==='title'&&(e.key===null||e.key===OLD_AUTO||e.key===UPDATE_AUTO||e.key.startsWith(AUTO_PREFIX)))refreshContinue();});
 // ---------- opening video (v0.9.9) ----------
-function playOpening(after,seg){seg=seg||[0,59];const w=$('opv'),v=$('opvid');let done=false;
- const end=()=>{if(done)return;done=true;try{v.pause();}catch(e){}v.ontimeupdate=null;v.removeAttribute('src');v.load();w.classList.remove('on');if(!seg[2])localStorage.jv_op_seen6='1';after&&after();};
+// PC 오프닝 = 시아(피클) 60초 영상 SUB 완성본(자막·성우·음악 포함, 원본 그대로). 휴대폰은 실제 단말 검수 전이라 예전 오프닝 그대로. 엔딩 크레딧은 모두 예전 파일의 60~120초.
+const OP_NEW=!matchMedia('(pointer: coarse)').matches,OP_SEEN=OP_NEW?'jv_op_seen7':'jv_op_seen6';
+function playOpening(after,seg){const fresh=OP_NEW&&!seg,file=fresh?'video/jv_opening_sia60.mp4':'video/jv_opening.mp4',ver=fresh?'?v=1':'?v=7';seg=seg||[0,fresh?1e9:59];const w=$('opv'),v=$('opvid');let done=false;
+ const end=fail=>{if(done)return;done=true;try{v.pause();}catch(e){}v.ontimeupdate=null;v.removeAttribute('src');v.load();w.classList.remove('on');if(!seg[2]&&fail!==1)localStorage[OP_SEEN]='1';after&&after();};
  v.onended=end;v.onerror=null;$('opSkip').onclick=end;v.ontimeupdate=()=>{if(v.currentTime>=seg[1]-.05&&(!seg[0]||v.currentTime>seg[0]))end();};
  $('opTap').style.display='none';$('opTap').onclick=()=>{v.muted=false;v.play().then(()=>{$('opTap').style.display='none';}).catch(end);};
  if(AU.bgm){fadeOut(AU.bgm);AU.bgm=null;AU.cur=null;}
  // v0.31.2: 한 파일 = 오프닝 0~60초 + 엔딩 크레딧 60~120초 (파일 칸 512 꽉 참)
- v.src=asrc('video/jv_opening.mp4','?v=7')+(seg[0]?'#t='+seg[0]:'');v.addEventListener('error',()=>{if(done||v.src.includes('assets/video'))return;v.onerror=end;v.src=A+'video/jv_opening.mp4?v=7'+(seg[0]?'#t='+seg[0]:'');go();},{once:true});v.volume=Math.min(1,Math.max(0,AU.vol));v.muted=AU.vol<=0;w.classList.add('on');
+ v.src=asrc(file,ver)+(seg[0]?'#t='+seg[0]:'');v.addEventListener('error',()=>{if(done)return;if(v.src.includes('assets/video')){if(fresh)end(1);return;}v.onerror=end;v.src=A+file+ver+(seg[0]?'#t='+seg[0]:'');go();},{once:true});v.volume=Math.min(1,Math.max(0,AU.vol));v.muted=AU.vol<=0;w.classList.add('on');
  let fb=0;const sk=()=>{if(!seg[0]||done)return;try{v.currentTime=seg[0];}catch(e){}setTimeout(()=>{if(done||fb||v.currentTime>=seg[0]-1)return;fb=1;const u0=v.src.split('#')[0];v.pause();v.removeAttribute('src');v.load();/* 서버가 건너뛰기(Range)를 못 하면 통째로 받아서 */fetch(u0+(u0.includes('?')?'&':'?')+'full=1').then(r=>r.blob()).then(bl=>{if(done)return;v.src=URL.createObjectURL(bl);v.addEventListener('loadedmetadata',()=>{try{v.currentTime=seg[0];}catch(e){}go();},{once:true});}).catch(end);},700);};if(seg[0]){if(v.readyState>=1)sk();else v.addEventListener('loadedmetadata',sk,{once:true});}
  const go=()=>{v.play().catch(()=>{v.muted=true;v.play().then(()=>{$('opTap').textContent='🔊 소리 켜기';$('opTap').style.display='block';}).catch(()=>{$('opTap').style.display='block';});});};
  go();
  window.JVOP={end};}
 window.playEnding=after=>{const pw=AU.want;playOpening(()=>{try{if(pw)playBgm(pw);}catch(e){}after&&after();},[60,120,1]);};
-$('warnOk').onclick=()=>{unlockAudio();if(!localStorage.jv_op_seen6&&!navigator.webdriver&&!/[?&]noop=1/.test(location.search))playOpening(toTitle);else toTitle();};
+$('warnOk').onclick=()=>{unlockAudio();if(!localStorage[OP_SEEN]&&!navigator.webdriver&&!/[?&]noop=1/.test(location.search))playOpening(toTitle);else toTitle();};
 $('bOp').onclick=()=>playOpening(toTitle);
 $('bNew').onclick=()=>{show('pick');const eo=euroOpenMap(),card=h=>`<div class="card${h.euro&&!eo[h.id]?' lock':''}" data-hero="${h.id}"><div class="face pt" style="background-image:url(${A}portraits/jv_pt_${h.id}.webp)">${h.f}</div><b>${h.ko}</b><ul class="hbio"><li>🏳 국적: ${h.nat||''}</li><li>⚓ 시작 항구: ${h.port}</li></ul><p class="hbiop">${h.bio||h.who}</p>${h.euro&&!eo[h.id]?'<div class="lockmsg">🔒 아시아 주인공 본 이야기에서 만나면 열려요</div>':''}</div>`;$('cards').innerHTML=HEROES.filter(h=>!h.euro).map(card).join('')+`<h3 class="eurohd">🌍 유럽 주인공 <small>(${EURO_IDS.filter(k=>eo[k]).length}/3 열림)</small></h3>`+HEROES.filter(h=>h.euro).map(card).join('');};
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;if(c.classList.contains('lock')){const h=HEROES.find(x=>x.id===c.dataset.hero);toast(`🔒 ${h.ko}은(는) 아직 잠겨 있어요. 서해람·아마노 아카네·린 웨이의 본 이야기에서 만나면 열려요.`,3600);return;}newGame(c.dataset.hero);});
